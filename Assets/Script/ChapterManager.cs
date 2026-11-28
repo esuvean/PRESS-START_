@@ -1,3 +1,4 @@
+
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -15,7 +16,6 @@ public class ChapterManager : MonoBehaviour
 
     public float loadingDuration = 0.35f;
 
-
     [System.Serializable]
     public class ChapterData
     {
@@ -23,54 +23,46 @@ public class ChapterManager : MonoBehaviour
         public List<GameObject> minigamePrefabs;
     }
 
-
     public List<ChapterData> chapters;
-
 
     [Tooltip("Chapter1 Scene = 1 / Chapter2 Scene = 2 / Chapter3 Scene = 3")]
     public int chapterNumber = 1;
 
-
     [Header("Scene Settings")]
     public string mainSceneName = "MainScene";
-
-
 
     private int currentChapterIndex = 0;
     private int currentMinigameIndex = 0;
 
     private GameObject currentActiveGameInstance;
-
     private bool isTransitioning = false;
 
+    // 최적화: 반복 생성하지 않고 재사용
+    private static readonly WaitForSeconds MinigameLoadingWait =
+        new WaitForSeconds(0.05f);
 
+    private static readonly WaitForSeconds MainSceneLoadingWait =
+        new WaitForSeconds(0.1f);
 
     private void OnEnable()
     {
-        MinigameBase.OnGameSuccess +=
-            HandleMinigameSuccess;
-
-        MinigameBase.OnGameFailure +=
-            HandleMinigameFailure;
+        MinigameBase.OnGameSuccess += HandleMinigameSuccess;
+        MinigameBase.OnGameFailure += HandleMinigameFailure;
     }
-
 
     private void OnDisable()
     {
-        MinigameBase.OnGameSuccess -=
-            HandleMinigameSuccess;
-
-        MinigameBase.OnGameFailure -=
-            HandleMinigameFailure;
+        MinigameBase.OnGameSuccess -= HandleMinigameSuccess;
+        MinigameBase.OnGameFailure -= HandleMinigameFailure;
     }
-
-
 
     private void Start()
     {
-        // 업적 이벤트 수신기를 씬별로 자동 생성 (Inspector 연결 불필요)
+        // 기존 업적 이벤트 수신기 유지
         if (GetComponent<AchievementRunMonitor>() == null)
+        {
             gameObject.AddComponent<AchievementRunMonitor>();
+        }
 
         if (loadingPanel != null)
         {
@@ -79,19 +71,17 @@ public class ChapterManager : MonoBehaviour
 
         ResetLoadingUI();
 
-        // 중간에 나갔다가 다시 들어오면 이어서 시작
+        // 저장된 진행도부터 시작
         ResumeFromSavedProgress();
 
         StartCurrentMinigame();
     }
 
-
-    // 저장된 진행도(깬 미니게임 수)만큼 건너뛰고 시작
+    // 저장된 진행도 복구
     private void ResumeFromSavedProgress()
     {
         int done = SessionProgress.GetProgress(chapterNumber);
 
-        // 챕터를 다 깼거나 진행도가 없으면 처음부터
         if (done <= 0 ||
             done >= GetTotalMinigameCount() ||
             SessionProgress.IsChapterCompleted(chapterNumber))
@@ -104,17 +94,21 @@ public class ChapterManager : MonoBehaviour
 
         while (currentChapterIndex < chapters.Count &&
                chapters[currentChapterIndex] != null &&
-               currentMinigameIndex >= chapters[currentChapterIndex].minigamePrefabs.Count)
+               currentMinigameIndex >=
+               chapters[currentChapterIndex].minigamePrefabs.Count)
         {
-            currentMinigameIndex -= chapters[currentChapterIndex].minigamePrefabs.Count;
+            currentMinigameIndex -=
+                chapters[currentChapterIndex].minigamePrefabs.Count;
+
             currentChapterIndex++;
         }
 
-        Debug.Log($"Chapter {chapterNumber} - {done}번째 미니게임부터 이어서 시작");
+        Debug.Log(
+            $"Chapter {chapterNumber} - {done}번째 미니게임부터 이어서 시작"
+        );
     }
 
-
-    // 실패 화면의 RETRY 버튼: 지금 미니게임을 처음부터 다시
+    // 실패 화면 RETRY 버튼
     public void RestartCurrentMinigame()
     {
         if (isTransitioning)
@@ -129,46 +123,34 @@ public class ChapterManager : MonoBehaviour
         StartCurrentMinigame();
     }
 
-
-    // 실패 화면의 EXIT 버튼: 메인 화면 챕터 선택으로 (진행도는 유지)
+    // 실패 화면 EXIT 버튼
     public void ExitToMainScene()
     {
         SessionProgress.openChapterSelectOnLoad = true;
         SceneManager.LoadScene(mainSceneName);
     }
 
-
-
+    // 현재 미니게임 시작
     private void StartCurrentMinigame()
     {
         if (isTransitioning)
             return;
 
-
-        // 이 Scene의 모든 ChapterData 완료
-        if (currentChapterIndex >=
-            chapters.Count)
+        if (currentChapterIndex >= chapters.Count)
         {
             CompleteChapter();
             return;
         }
 
-
         ChapterData activeChapter =
             chapters[currentChapterIndex];
 
-
         if (activeChapter == null)
         {
-            Debug.LogError(
-                "ChapterData가 없습니다."
-            );
-
+            Debug.LogError("ChapterData가 없습니다.");
             return;
         }
 
-
-        // 현재 ChapterData의 모든 미니게임 완료
         if (currentMinigameIndex >=
             activeChapter.minigamePrefabs.Count)
         {
@@ -180,16 +162,11 @@ public class ChapterManager : MonoBehaviour
             currentMinigameIndex = 0;
 
             StartCurrentMinigame();
-
             return;
         }
 
-
         GameObject gamePrefab =
-            activeChapter.minigamePrefabs[
-                currentMinigameIndex
-            ];
-
+            activeChapter.minigamePrefabs[currentMinigameIndex];
 
         if (gamePrefab == null)
         {
@@ -202,23 +179,18 @@ public class ChapterManager : MonoBehaviour
             return;
         }
 
-
+        // 기존 프리팹 생성 방식 유지
         currentActiveGameInstance =
-            Instantiate(
-                gamePrefab,
-                canvasTransform
-            );
-
+            Instantiate(gamePrefab, canvasTransform);
 
         MinigameBase gameScript =
-            currentActiveGameInstance
-                .GetComponent<MinigameBase>();
-
+            currentActiveGameInstance.GetComponent<MinigameBase>();
 
         if (gameScript != null)
         {
-            // 반드시 StartMinigame 전에 호출해야 시간/조건 측정이 정확함
+            // 업적 측정은 게임 시작 전에 실행해야 함
             AchievementRunMonitor.Begin(gameScript);
+
             gameScript.StartMinigame();
         }
         else
@@ -230,45 +202,41 @@ public class ChapterManager : MonoBehaviour
         }
     }
 
-
-
+    // 미니게임 성공
     private void HandleMinigameSuccess()
     {
         if (isTransitioning)
             return;
 
-
         Debug.Log(
             $"Chapter {chapterNumber} - 미니게임 성공!"
         );
 
-
-        // =========================================
-        // 기존 코드
-        // =========================================
-
         if (currentActiveGameInstance != null)
         {
-            Destroy(
-                currentActiveGameInstance
-            );
-
+            Destroy(currentActiveGameInstance);
             currentActiveGameInstance = null;
         }
 
-
         currentMinigameIndex++;
 
-
-        // ChapterData가 여러 묶음이어도 현재 완료 개수를 정확하게 합산
+        // 기존 진행도 계산 유지
         int completedGames = currentMinigameIndex;
+
         for (int i = 0; i < currentChapterIndex; i++)
         {
-            if (chapters[i] != null && chapters[i].minigamePrefabs != null)
-                completedGames += chapters[i].minigamePrefabs.Count;
+            if (chapters[i] != null &&
+                chapters[i].minigamePrefabs != null)
+            {
+                completedGames +=
+                    chapters[i].minigamePrefabs.Count;
+            }
         }
-        SessionProgress.SetProgress(chapterNumber, completedGames);
 
+        SessionProgress.SetProgress(
+            chapterNumber,
+            completedGames
+        );
 
         Debug.Log(
             $"Chapter {chapterNumber} 진행도 : " +
@@ -276,127 +244,121 @@ public class ChapterManager : MonoBehaviour
             $"{GetTotalMinigameCount()}"
         );
 
-
-        StartCoroutine(
-            LoadNextMinigame()
-        );
+        StartCoroutine(LoadNextMinigame());
     }
 
-
+    // 다음 미니게임 로딩
     private IEnumerator LoadNextMinigame()
     {
         isTransitioning = true;
-
 
         if (loadingPanel != null)
         {
             loadingPanel.SetActive(true);
         }
 
-
         ResetLoadingUI();
-
 
         float timer = 0f;
 
+        // 최적화: 같은 퍼센트를 반복해서 쓰지 않음
+        int lastDisplayedPercent = -1;
 
         while (timer < loadingDuration)
         {
             timer += Time.deltaTime;
 
+            float progress = Mathf.Clamp01(
+                timer / loadingDuration
+            );
 
-            float progress =
-                Mathf.Clamp01(
-                    timer /
-                    loadingDuration
-                );
-
-
+            // 로딩바는 부드럽게 계속 갱신
             if (loadingBar != null)
             {
-                loadingBar.fillAmount =
-                    progress;
+                loadingBar.fillAmount = progress;
             }
-
 
             if (loadingPercentText != null)
             {
-                loadingPercentText.text =
-                    Mathf.RoundToInt(
-                        progress * 100f
-                    )
-                    + "%";
-            }
+                int percent = Mathf.RoundToInt(
+                    progress * 100f
+                );
 
+                if (percent != lastDisplayedPercent)
+                {
+                    loadingPercentText.text = percent + "%";
+                    lastDisplayedPercent = percent;
+                }
+            }
 
             yield return null;
         }
-
 
         if (loadingBar != null)
         {
             loadingBar.fillAmount = 1f;
         }
 
-
         if (loadingPercentText != null)
         {
-            loadingPercentText.text =
-                "100%";
+            loadingPercentText.text = "100%";
         }
 
-
-        yield return new WaitForSeconds(
-            0.05f
-        );
-
+        // 기존 0.05초 유지
+        yield return MinigameLoadingWait;
 
         if (loadingPanel != null)
         {
             loadingPanel.SetActive(false);
         }
 
-
         isTransitioning = false;
-
 
         StartCurrentMinigame();
     }
 
-
-
+    // 챕터 완료
     private void CompleteChapter()
     {
         if (isTransitioning)
             return;
 
+        int totalGames = GetTotalMinigameCount();
 
-        int totalGames =
-            GetTotalMinigameCount();
-
-        // 비어 있는 챕터에서 실수로 클리어 업적을 주지 않도록 방지
         if (totalGames <= 0)
         {
-            Debug.LogError("[ChapterManager] 미니게임 프리팹이 없어 챕터 완료를 처리하지 않습니다.");
+            Debug.LogError(
+                "[ChapterManager] 미니게임 프리팹이 없어 " +
+                "챕터 완료를 처리하지 않습니다."
+            );
+
             return;
         }
 
-        // 마지막에 확실하게 저장
+        // 기존 진행도 저장
         SessionProgress.SetProgress(
             chapterNumber,
             totalGames
         );
 
-
         SessionProgress.CompleteChapter(
             chapterNumber
         );
 
-        // 기본 업적 01~05 : 진짜 챕터 완료 시에만 지급
+        // 챕터 클리어 업적 지급 유지
         if (AchievementManager.Instance != null)
-            AchievementManager.Instance.ReportChapterClear(chapterNumber);
+        {
+            AchievementManager.Instance.ReportChapterClear(
+                chapterNumber
+            );
+        }
         else
-            Debug.LogWarning("[Achievements] MainScene에서 시작해 AchievementManager를 유지해야 합니다.");
+        {
+            Debug.LogWarning(
+                "[Achievements] MainScene에서 시작해 " +
+                "AchievementManager를 유지해야 합니다."
+            );
+        }
 
         Debug.Log(
             $"Chapter {chapterNumber} 최종 완료 : " +
@@ -404,127 +366,108 @@ public class ChapterManager : MonoBehaviour
             $"{totalGames}"
         );
 
-
-        // 기획서 기준 Chapter 1~5 완료를 확인
+        // Chapter 1~5 완료 확인
         bool allCleared = true;
-        for (int i = 1; i <= Mathf.Max(5, SessionProgress.TotalChapters); i++)
+
+        for (
+            int i = 1;
+            i <= Mathf.Max(5, SessionProgress.TotalChapters);
+            i++
+        )
         {
             if (!SessionProgress.IsChapterCompleted(i))
+            {
                 allCleared = false;
+            }
         }
 
         SessionProgress.openChapterSelectOnLoad =
             !allCleared;
 
-
-        StartCoroutine(
-            ReturnToMainScene()
-        );
+        StartCoroutine(ReturnToMainScene());
     }
 
-
-
+    // 전체 미니게임 개수 계산
     private int GetTotalMinigameCount()
     {
         int total = 0;
 
-
         if (chapters == null)
             return 0;
 
-
-        foreach (ChapterData chapter
-                 in chapters)
+        foreach (ChapterData chapter in chapters)
         {
             if (chapter != null &&
                 chapter.minigamePrefabs != null)
             {
-                total +=
-                    chapter.minigamePrefabs.Count;
+                total += chapter.minigamePrefabs.Count;
             }
         }
-
 
         return total;
     }
 
-
-
+    // MainScene 복귀
     private IEnumerator ReturnToMainScene()
     {
         isTransitioning = true;
-
 
         if (loadingPanel != null)
         {
             loadingPanel.SetActive(true);
         }
 
-
         ResetLoadingUI();
 
-
         float timer = 0f;
-
+        int lastDisplayedPercent = -1;
 
         while (timer < loadingDuration)
         {
             timer += Time.deltaTime;
 
-
-            float progress =
-                Mathf.Clamp01(
-                    timer /
-                    loadingDuration
-                );
-
+            float progress = Mathf.Clamp01(
+                timer / loadingDuration
+            );
 
             if (loadingBar != null)
             {
-                loadingBar.fillAmount =
-                    progress;
+                loadingBar.fillAmount = progress;
             }
-
 
             if (loadingPercentText != null)
             {
-                loadingPercentText.text =
-                    Mathf.RoundToInt(
-                        progress * 100f
-                    )
-                    + "%";
-            }
+                int percent = Mathf.RoundToInt(
+                    progress * 100f
+                );
 
+                if (percent != lastDisplayedPercent)
+                {
+                    loadingPercentText.text = percent + "%";
+                    lastDisplayedPercent = percent;
+                }
+            }
 
             yield return null;
         }
-
 
         if (loadingBar != null)
         {
             loadingBar.fillAmount = 1f;
         }
 
-
         if (loadingPercentText != null)
         {
-            loadingPercentText.text =
-                "100%";
+            loadingPercentText.text = "100%";
         }
 
+        // 기존 0.1초 유지
+        yield return MainSceneLoadingWait;
 
-        yield return new WaitForSeconds(
-            0.1f
-        );
-
-
-        SceneManager.LoadScene(
-            mainSceneName
-        );
+        SceneManager.LoadScene(mainSceneName);
     }
 
-
-
+    // 미니게임 실패
     private void HandleMinigameFailure()
     {
         Debug.Log(
@@ -532,8 +475,7 @@ public class ChapterManager : MonoBehaviour
         );
     }
 
-
-
+    // 로딩 UI 초기화
     private void ResetLoadingUI()
     {
         if (loadingBar != null)
@@ -541,11 +483,9 @@ public class ChapterManager : MonoBehaviour
             loadingBar.fillAmount = 0f;
         }
 
-
         if (loadingPercentText != null)
         {
-            loadingPercentText.text =
-                "0%";
+            loadingPercentText.text = "0%";
         }
     }
 }

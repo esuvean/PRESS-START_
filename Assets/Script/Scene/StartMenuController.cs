@@ -1,3 +1,4 @@
+
 using System.Collections;
 using System.Linq;
 using TMPro;
@@ -46,13 +47,15 @@ public class StartMenuController : MonoBehaviour
     private bool introFinished = false;
     private bool sequencePlaying = false;
 
+    // 최적화: 중복 씬 로딩 방지
+    private bool chapterSceneLoading = false;
+
     // CRT Filter
     private CRTRendererFeature crtFilter;
 
-
     private void Start()
     {
-        // CRT Renderer Feature 찾기
+        // 기존 CRT Renderer Feature 검색 유지
         crtFilter = Resources
             .FindObjectsOfTypeAll<CRTRendererFeature>()
             .FirstOrDefault(x => x.name == "CRT Filter");
@@ -66,8 +69,7 @@ public class StartMenuController : MonoBehaviour
             TurnNoiseOff();
         }
 
-
-        // 처음에는 연출용 패널 전부 OFF
+        // 인트로 패널 초기화
         if (noiseBackgroundPanel != null)
             noiseBackgroundPanel.SetActive(false);
 
@@ -77,16 +79,14 @@ public class StartMenuController : MonoBehaviour
         if (rebootPanel != null)
             rebootPanel.SetActive(false);
 
-
-        // 챕터를 끝내고 돌아온 경우
+        // 챕터 클리어 후 복귀
         if (SessionProgress.openChapterSelectOnLoad)
         {
             ShowChapterSelect();
 
             SessionProgress.openChapterSelectOnLoad = false;
         }
-        // NewGame으로 다시 시작: 지지직 인트로 없이 전체 화면 시작 화면부터
-        // (이 상태에서 START를 누르면 바로 챕터 선택 화면)
+        // New Game으로 복귀한 경우
         else if (SessionProgress.skipIntroOnLoad)
         {
             ShowTitle();
@@ -100,6 +100,9 @@ public class StartMenuController : MonoBehaviour
         }
     }
 
+    // =========================================
+    // 화면 전환
+    // =========================================
 
     private void ShowTitle()
     {
@@ -112,7 +115,6 @@ public class StartMenuController : MonoBehaviour
         if (settingsPanel != null)
             settingsPanel.SetActive(false);
     }
-
 
     private void ShowChapterSelect()
     {
@@ -129,49 +131,40 @@ public class StartMenuController : MonoBehaviour
             chapterProgressUI.RefreshProgress();
     }
 
-
-    // ==============================
+    // =========================================
     // START 버튼
-    // ==============================
+    // =========================================
 
     public void OnClickStart()
     {
         if (sequencePlaying)
             return;
 
-        // 게임 시작 소리
         GameSfx.PlayGameStart();
 
-        // 첫 START
         if (!introFinished)
         {
             StartCoroutine(PlayIntroSequence());
         }
-        // 두 번째 START
         else
         {
             ShowChapterSelect();
         }
     }
 
-
-    // ==============================
-    // 인트로 연출
-    // ==============================
+    // =========================================
+    // 기존 인트로 연출
+    // 연출 시간 및 진행 순서 변경 없음
+    // =========================================
 
     private IEnumerator PlayIntroSequence()
     {
         sequencePlaying = true;
 
-        // 시작 화면 숨기기
         if (titlePanel != null)
             titlePanel.SetActive(false);
 
-
-        // ==================================
-        // 1. 첫 번째 노이즈 3초
-        // ==================================
-
+        // 첫 번째 노이즈
         if (noiseBackgroundPanel != null)
             noiseBackgroundPanel.SetActive(true);
 
@@ -179,7 +172,6 @@ public class StartMenuController : MonoBehaviour
 
         yield return new WaitForSeconds(2f);
 
-        // 노이즈 완전히 종료
         TurnNoiseOff();
 
         if (noiseBackgroundPanel != null)
@@ -187,12 +179,7 @@ public class StartMenuController : MonoBehaviour
 
         yield return new WaitForSeconds(0.2f);
 
-
-        // ==================================
-        // 2. SYSTEM CHECK
-        // 노이즈 없음
-        // ==================================
-
+        // SYSTEM CHECK
         if (systemCheckPanel != null)
             systemCheckPanel.SetActive(true);
 
@@ -202,8 +189,6 @@ public class StartMenuController : MonoBehaviour
         if (systemCheckText != null)
             systemCheckText.text = "";
 
-
-        // SYSTEM CHECK 타이핑
         if (systemCheckTitle != null)
         {
             yield return StartCoroutine(
@@ -217,8 +202,6 @@ public class StartMenuController : MonoBehaviour
 
         yield return new WaitForSeconds(0.5f);
 
-
-        // 첫 번째 문장
         if (systemCheckText != null)
         {
             yield return StartCoroutine(
@@ -232,8 +215,6 @@ public class StartMenuController : MonoBehaviour
 
         yield return new WaitForSeconds(0.7f);
 
-
-        // 두 번째 문장
         if (systemCheckText != null)
         {
             yield return StartCoroutine(
@@ -245,19 +226,12 @@ public class StartMenuController : MonoBehaviour
             );
         }
 
-        // 읽을 시간
         yield return new WaitForSeconds(2f);
 
-
-        // SYSTEM CHECK 종료
         if (systemCheckPanel != null)
             systemCheckPanel.SetActive(false);
 
-
-        // ==================================
-        // 3. 두 번째 노이즈 1.5초
-        // ==================================
-
+        // 두 번째 노이즈
         if (noiseBackgroundPanel != null)
             noiseBackgroundPanel.SetActive(true);
 
@@ -265,7 +239,6 @@ public class StartMenuController : MonoBehaviour
 
         yield return new WaitForSeconds(1.5f);
 
-        // 노이즈 완전히 끄기
         TurnNoiseOff();
 
         if (noiseBackgroundPanel != null)
@@ -273,18 +246,12 @@ public class StartMenuController : MonoBehaviour
 
         yield return new WaitForSeconds(0.2f);
 
-
-        // ==================================
-        // 4. 정상화 메시지
-        // 노이즈 없음
-        // ==================================
-
+        // 정상화 메시지
         if (rebootPanel != null)
             rebootPanel.SetActive(true);
 
         if (rebootText != null)
             rebootText.text = "";
-
 
         if (rebootText != null)
         {
@@ -299,7 +266,6 @@ public class StartMenuController : MonoBehaviour
 
         yield return new WaitForSeconds(0.5f);
 
-
         if (rebootText != null)
         {
             yield return StartCoroutine(
@@ -311,55 +277,46 @@ public class StartMenuController : MonoBehaviour
             );
         }
 
-
-        // 메시지 읽을 시간
         yield return new WaitForSeconds(1.5f);
 
-
-        // 정상화 메시지 종료
         if (rebootPanel != null)
             rebootPanel.SetActive(false);
 
-
-        // ==================================
-        // 5. PRESS START 화면으로 복귀
-        // ==================================
-
+        // PRESS START 복귀
         ShowTitle();
 
-        // 모니터 화면 확대 (연결되어 있을 때만)
         if (monitorView != null)
-            yield return StartCoroutine(monitorView.PlayZoom());
+        {
+            yield return StartCoroutine(
+                monitorView.PlayZoom()
+            );
+        }
 
-        // 전체화면이 되면 메인 배경음악 시작
         GameBgm.PlayMain();
 
         introFinished = true;
         sequencePlaying = false;
     }
 
-    // ==============================
+    // =========================================
     // CRT 노이즈 ON
-    // ==============================
+    // =========================================
 
     private void TurnNoiseOn()
     {
-        // 지지직 노이즈 소리
         GameSfx.StartNoise(0.55f);
 
         if (crtFilter == null)
             return;
 
-        // CRT 필터 자체 ON
-        // 설정의 Screen FX가 OFF면 화면 노이즈는 끄고 소리만
-        crtFilter.SetActive(SettingsController.ScreenEffectsOn);
+        crtFilter.SetActive(
+            SettingsController.ScreenEffectsOn
+        );
 
-        // 노이즈
         crtFilter.noiseSize = 25f;
         crtFilter.noiseSpeed = 10f;
         crtFilter.noiseAlpha = 1f;
 
-        // VHS / Glitch
         crtFilter.glitchFrequency = 1f;
         crtFilter.glitchBands = 6;
         crtFilter.glitchPosition = 0f;
@@ -370,10 +327,9 @@ public class StartMenuController : MonoBehaviour
         crtFilter.glitchNoiseSpeed = 6f;
     }
 
-
-    // ==============================
+    // =========================================
     // CRT 노이즈 OFF
-    // ==============================
+    // =========================================
 
     private void TurnNoiseOff()
     {
@@ -382,14 +338,12 @@ public class StartMenuController : MonoBehaviour
         if (crtFilter == null)
             return;
 
-        // CRT 필터 자체를 완전히 OFF
         crtFilter.SetActive(false);
     }
 
-
-    // ==============================
+    // =========================================
     // 타이핑 함수
-    // ==============================
+    // =========================================
 
     private IEnumerator TypeText(
         TMP_Text target,
@@ -403,14 +357,13 @@ public class StartMenuController : MonoBehaviour
         {
             target.text += letter;
 
-            // 타이핑 소리
             GameSfx.PlayTyping(letter);
 
-            // 사람이 치는 것처럼 빠르기를 살짝 들쭉날쭉하게 (타타탁 느낌)
-            yield return new WaitForSeconds(speed * Random.Range(0.6f, 1.4f));
+            yield return new WaitForSeconds(
+                speed * Random.Range(0.6f, 1.4f)
+            );
         }
     }
-
 
     private IEnumerator AppendText(
         TMP_Text target,
@@ -422,63 +375,106 @@ public class StartMenuController : MonoBehaviour
         {
             target.text += letter;
 
-            // 타이핑 소리
             GameSfx.PlayTyping(letter);
 
-            // 사람이 치는 것처럼 빠르기를 살짝 들쭉날쭉하게 (타타탁 느낌)
-            yield return new WaitForSeconds(speed * Random.Range(0.6f, 1.4f));
+            yield return new WaitForSeconds(
+                speed * Random.Range(0.6f, 1.4f)
+            );
         }
     }
 
-
-    // ==============================
-    // 기존 챕터 버튼
-    // ==============================
+    // =========================================
+    // 챕터 버튼
+    // 기존 OnClick 함수명 전부 유지
+    // =========================================
 
     public void OnClickChapter1()
     {
         Debug.Log("Chapter1 Scene으로 이동");
 
-        SceneManager.LoadScene(chapter1SceneName);
+        RequestChapterSceneLoad(chapter1SceneName);
     }
-
 
     public void OnClickChapter2()
     {
         Debug.Log("Chapter2 Scene으로 이동");
 
-        SceneManager.LoadScene(chapter2SceneName);
+        RequestChapterSceneLoad(chapter2SceneName);
     }
-
 
     public void OnClickChapter3()
     {
         Debug.Log("Chapter3 Scene으로 이동");
 
-        SceneManager.LoadScene(chapter3SceneName);
+        RequestChapterSceneLoad(chapter3SceneName);
     }
-
 
     public void OnClickChapter4()
     {
         Debug.Log("Chapter4 Scene으로 이동");
 
-        SceneManager.LoadScene(chapter4SceneName);
+        RequestChapterSceneLoad(chapter4SceneName);
     }
 
-
-    // 챕터5 카드는 Chapter5SelectController가 실행 중에 만들고 이 함수에 연결함
+    // Chapter5SelectController에서 연결하는 함수 유지
     public void OnClickChapter5()
     {
         Debug.Log("Chapter5 Scene으로 이동");
 
-        SceneManager.LoadScene(chapter5SceneName);
+        RequestChapterSceneLoad(chapter5SceneName);
     }
 
+    // =========================================
+    // 최적화: 챕터 씬 비동기 로딩
+    // =========================================
 
-    // ==============================
+    private void RequestChapterSceneLoad(string sceneName)
+    {
+        // 이미 다른 챕터를 로딩하고 있다면 무시
+        if (chapterSceneLoading)
+            return;
+
+        chapterSceneLoading = true;
+
+        StartCoroutine(
+            LoadChapterSceneAsync(sceneName)
+        );
+    }
+
+    private IEnumerator LoadChapterSceneAsync(
+        string sceneName
+    )
+    {
+        // 기존 LoadScene 대신 비동기 씬 로딩
+        AsyncOperation operation =
+            SceneManager.LoadSceneAsync(
+                sceneName,
+                LoadSceneMode.Single
+            );
+
+        if (operation == null)
+        {
+            Debug.LogError(
+                "[StartMenuController] 씬 로딩 실패: " +
+                sceneName
+            );
+
+            chapterSceneLoading = false;
+            yield break;
+        }
+
+        // 씬 로딩이 완료될 때까지 프레임 양보
+        while (!operation.isDone)
+        {
+            yield return null;
+        }
+
+        // 정상 로딩 시 기존 MainScene은 교체됨
+    }
+
+    // =========================================
     // 설정
-    // ==============================
+    // =========================================
 
     public void OnClickSettings()
     {
@@ -486,54 +482,54 @@ public class StartMenuController : MonoBehaviour
             settingsPanel.SetActive(true);
     }
 
-
     public void OnClickCloseSettings()
     {
         if (settingsPanel != null)
             settingsPanel.SetActive(false);
     }
 
-
-    // ==============================
+    // =========================================
     // 종료
-    // ==============================
+    // =========================================
 
     public void OnClickQuit()
     {
 #if UNITY_EDITOR
-        // 에디터에서는 Application.Quit()이 아무 반응이 없어서 플레이 모드를 멈춤
         UnityEditor.EditorApplication.isPlaying = false;
 #else
         Application.Quit();
 #endif
     }
 
-
-    // ==============================
-    // 설정 > EXIT > CONTINUE (메인 화면에서 눌렀을 때)
-    // 저장된 진행도로 챕터 선택 화면을 바로 열어줌
-    // ==============================
+    // =========================================
+    // 설정 > EXIT > CONTINUE
+    // =========================================
 
     public void ContinueFromSave()
     {
-        // 인트로 연출이 재생 중이면 무시
         if (sequencePlaying)
             return;
 
         ShowChapterSelect();
 
-        // 아직 START 인트로를 안 봤으면(모니터 화면 상태) 모니터 확대 + 배경음악까지 처리
         if (!introFinished)
-            StartCoroutine(FinishIntroWithoutSequence());
+        {
+            StartCoroutine(
+                FinishIntroWithoutSequence()
+            );
+        }
     }
-
 
     private IEnumerator FinishIntroWithoutSequence()
     {
         sequencePlaying = true;
 
         if (monitorView != null)
-            yield return StartCoroutine(monitorView.PlayZoom());
+        {
+            yield return StartCoroutine(
+                monitorView.PlayZoom()
+            );
+        }
 
         GameBgm.PlayMain();
 
