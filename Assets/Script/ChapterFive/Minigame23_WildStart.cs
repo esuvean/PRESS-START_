@@ -2,6 +2,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using TMPro;
 
 #if ENABLE_INPUT_SYSTEM
@@ -282,6 +283,25 @@ public class Minigame23_WildStart : MinigameBase
     // 버튼 이벤트 연결
     // =========================================
 
+    // 글자 칸(클릭 영역) 비율을 그림 비율에 맞춤 - 높이는 그대로, 너비만 맞춤
+    private static void FitRectToSprite(RectTransform rect, Sprite sprite)
+    {
+        if (rect == null || sprite == null)
+            return;
+
+        Rect r = sprite.rect;
+
+        if (r.height <= 0f)
+            return;
+
+        float height = rect.sizeDelta.y;
+
+        rect.sizeDelta = new Vector2(
+            height * (r.width / r.height),
+            height
+        );
+    }
+
     private void SetupButtons()
     {
         for (int i = 0; i < 5; i++)
@@ -290,12 +310,30 @@ public class Minigame23_WildStart : MinigameBase
 
             Button button = letterButtons[i];
 
+            // 움직이는 글자는 "눌렀다 뗄 때(onClick)"가 아니라
+            // "누르는 순간(PointerDown)"에 바로 판정해야 잘 잡힘
+            // (손을 떼기 전에 글자가 지나가거나, 깜빡이거나, 순간이동하면 onClick 이 안 불림)
             button.onClick =
                 new Button.ButtonClickedEvent();
 
-            button.onClick.AddListener(
-                () => OnLetterClicked(letterIndex)
+            EventTrigger trigger =
+                button.GetComponent<EventTrigger>();
+
+            if (trigger == null)
+                trigger = button.gameObject.AddComponent<EventTrigger>();
+
+            trigger.triggers.Clear();
+
+            EventTrigger.Entry down = new EventTrigger.Entry();
+            down.eventID = EventTriggerType.PointerDown;
+            down.callback.AddListener(
+                _ =>
+                {
+                    if (button.interactable)
+                        OnLetterClicked(letterIndex);
+                }
             );
+            trigger.triggers.Add(down);
 
             button.interactable = true;
 
@@ -308,6 +346,15 @@ public class Minigame23_WildStart : MinigameBase
             if (background != null)
             {
                 background.raycastTarget = true;
+
+                // 클릭 판정 = 글자 그림 크기 그대로 (그림이 칸을 꽉 채우게 맞춤)
+                background.preserveAspect = false;
+
+                // 판정을 그림보다 사방으로 12픽셀 넉넉하게 (빠른 글자도 잡히게)
+                background.raycastPadding =
+                    new Vector4(-12f, -12f, -12f, -12f);
+
+                FitRectToSprite(button.transform as RectTransform, background.sprite);
             }
 
             TMP_Text[] texts =

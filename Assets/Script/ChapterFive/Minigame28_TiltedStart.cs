@@ -26,6 +26,7 @@ public class Minigame28_TiltedStart : MinigameBase
     public Sprite[] letterSprites = new Sprite[5];      // MG26과 같은 알파벳 블록 (alpabet/block_S/T/A/R/T)
     public Sprite obstacleSprite;       // 08_Xwall (MG08 장애물)
     public Sprite goalSprite;           // 08_goal (MG08 골)
+    public Sprite boardSprite;          // 08_line (MG08 게임판 - 이 판이 통째로 기울어짐)
 
     [Header("규칙")]
     [Tooltip("떨어지거나 장애물에 닿으면 챕터5 오류 횟수에 포함 (기획: 이번 판만 다시 시작)")]
@@ -43,14 +44,14 @@ public class Minigame28_TiltedStart : MinigameBase
     private const string Word = "START";
 
     // ---- 배치 ----
-    private static readonly Vector2 PanelPos = new Vector2(0f, 30f);
-    private static readonly Vector2 PanelSize = new Vector2(1480f, 580f);
     private static readonly Vector2 PlatePos = new Vector2(0f, 300f);
-    private static readonly Vector2 BoardPos = new Vector2(0f, 18f);
+    // 게임판(MG08 그림)을 CURRENT 표시 아래로 내려서 서로 안 겹치게 함
+    private static readonly Vector2 BoardPos = new Vector2(0f, -11f);   // 위 CURRENT 띠와 아래 슬롯 사이 정가운데
+    private static readonly Vector2 BoardFrameSize = new Vector2(1360f, 496f);   // 08_line 그림 비율(1397x510)과 같게
     private const int Cols = 13;
     private const int Rows = 5;
     private const float CellW = 100f;
-    private const float CellH = 92f;
+    private const float CellH = 88f;
     private static readonly Vector2 BoardSize = new Vector2(Cols * CellW, Rows * CellH);
     private static readonly Vector2 SlotRowPos = new Vector2(0f, -338f);
     private static readonly Vector2 LetterSize = new Vector2(58f, 56f);
@@ -182,22 +183,28 @@ public class Minigame28_TiltedStart : MinigameBase
         letter = null;
         letterImage = null;
 
-        // 바깥 네온 테두리 판 (고정) - 이 안을 누르고 끌면 판이 기울어짐
-        Image frame = C5Kit.Panel(screen, panelSprite, PanelPos, PanelSize);
-        frame.color = new Color(1f, 1f, 1f, 0.55f);
-        dragZone = frame.rectTransform;
+        // 누르고 끄는 영역 (안 보임, 안 기울어짐) - 게임판과 같은 자리/크기
+        dragZone = C5Kit.Rect(screen, "RT_DragZone", BoardPos, BoardFrameSize);
 
-        // 기울어지는 게임판 (MG08처럼 판 자체가 기울어 보임)
-        boardHolder = C5Kit.Rect(screen, "RT_BoardHolder", BoardPos, BoardSize);
-        Image boardBg = C5Kit.Img(boardHolder, "RT_Board", null, new Color32(10, 22, 52, 255), Vector2.zero,
-            BoardSize + new Vector2(24f, 24f));
-        C5Kit.AddOutline(boardBg, C5Kit.Cyan, 4f);
+        // 기울어지는 게임판 = MG08과 같은 그림(08_line) 하나만 사용 (안쪽 박스 없음)
+        boardHolder = C5Kit.Rect(screen, "RT_BoardHolder", BoardPos, BoardFrameSize);
+        Sprite boardArt = boardSprite != null ? boardSprite : panelSprite;
+        Image boardBg = C5Kit.Img(boardHolder, "RT_Board", boardArt,
+            boardArt != null ? C5Kit.White : (Color)new Color32(10, 22, 52, 255), Vector2.zero, BoardFrameSize);
+        if (boardArt == null)
+            C5Kit.AddOutline(boardBg, C5Kit.Cyan, 4f);
         board = boardBg.rectTransform;
 
 
         mapLayer = C5Kit.Rect(board, "RT_Map", Vector2.zero, BoardSize);
 
-        plateText = C5Kit.Plate(screen, plateSprite, font, PlatePos, new Vector2(560f, 80f), "");
+        plateText = C5Kit.Plate(screen, plateSprite, font, PlatePos, new Vector2(640f, 80f), "");
+        // 글자가 띠 밖으로 삐져나가지 않게: 띠 안쪽 여백만큼 글상자를 줄이고, 길면 자동으로 글자 크기 줄임
+        plateText.rectTransform.sizeDelta = new Vector2(640f - 70f, 80f - 20f);
+        plateText.enableAutoSizing = true;
+        plateText.fontSizeMin = 20f;
+        plateText.fontSizeMax = 34f;
+        plateText.alignment = TextAlignmentOptions.Center;
         slotRow = new C5SlotRow(screen, SlotRowPos, slotFrameSprite, slotEmptySprite, slotLetterSprites,
             slotArrowLeft, slotArrowRight, font);
         bottomText = C5Kit.BottomText(screen, font,
@@ -224,7 +231,7 @@ public class Minigame28_TiltedStart : MinigameBase
         letterImage.color = C5Kit.White;
         fxTimer = Random.Range(2.5f, 4f);
 
-        plateText.text = "CURRENT : <color=" + C5Kit.YellowHex + "><size=44>" + Word[stage] + "</size></color>" +
+        plateText.text = "CURRENT : <color=" + C5Kit.YellowHex + "><size=115%>" + Word[stage] + "</size></color>" +
                          "   |   STAGE <color=" + C5Kit.YellowHex + ">" + (stage + 1) + "</color> / 5";
         bottomText.text = "판을 <color=" + C5Kit.YellowHex + ">드래그</color>해 기울이세요 · " + StageNames[stage];
     }
@@ -235,10 +242,13 @@ public class Minigame28_TiltedStart : MinigameBase
             Destroy(c.gameObject);
         obstacles.Clear();
 
-        // 점 무늬 바닥
-        for (int r = 0; r < Rows; r++)
-        for (int c = 0; c < Cols; c++)
-            C5Kit.Img(mapLayer, "Dot", null, new Color(0.35f, 0.75f, 1f, 0.22f), CellCenter(r, c), new Vector2(4f, 4f));
+        // 점 무늬 바닥: MG08 그림에 이미 점 무늬가 있으므로 그림이 없을 때만 그림
+        if (boardSprite == null)
+        {
+            for (int r = 0; r < Rows; r++)
+            for (int c = 0; c < Cols; c++)
+                C5Kit.Img(mapLayer, "Dot", null, new Color(0.35f, 0.75f, 1f, 0.22f), CellCenter(r, c), new Vector2(4f, 4f));
+        }
 
         for (int r = 0; r < Rows; r++)
         {

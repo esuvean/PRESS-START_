@@ -79,9 +79,53 @@ public sealed class AchievementRunMonitor : MonoBehaviour
     }
 
     // Called from ChapterManager after Instantiate, before StartMinigame().
+    // Safety net: make sure every minigame prefab has its achievement watcher component.
+    // (MG08 prefab was missing MG08_NoFallAchievement, so achievement #11 could never unlock.)
+    private static readonly System.Collections.Generic.Dictionary<System.Type, System.Type> WatcherByGame =
+        new System.Collections.Generic.Dictionary<System.Type, System.Type>
+        {
+            { typeof(Minigame1_FleeingButton), typeof(MG01_FastClearAchievement) },
+            { typeof(Minigame2_HoldToMatch), typeof(MG02_CenterAccuracyAchievement) },
+            { typeof(Minigame3_MashButton), typeof(MG03_WrongSlot3Achievement) },
+            { typeof(Minigame4_TargetClick), typeof(MG04_NoFakeClickAchievement) },
+            { typeof(Minigame6_PopupStart), typeof(MG06_TrapPopup3Achievement) },
+            { typeof(Minigame7_TermsScroll), typeof(MG07_DragOnlyAchievement) },
+            { typeof(Minigame8_TiltBoard), typeof(MG08_NoFallAchievement) },
+            { typeof(Minigame9_FallingStart), typeof(MG09_PerfectReceiptAchievement) },
+            { typeof(Minigame11_PathPuzzle), typeof(MG11_MinimumMovesAchievement) },
+            { typeof(Minigame12_Breakout), typeof(MG12_NoBallLostAchievement) },
+            { typeof(Minigame13_ButtonFactory), typeof(MG13_ThreeBadPartsAchievement) },
+            { typeof(Minigame14_PowerCircuit), typeof(MG14_FirstTryCircuitAchievement) },
+            { typeof(DontPress), typeof(MG16_NoMouseAchievement) },
+            { typeof(Minigame17_SmallText), typeof(MG17_SmallRules3Achievement) },
+            { typeof(Minigame18_StartInterview), typeof(MG18_ConnectionAchievement) },
+            { typeof(Minigame19_StartLadder), typeof(MG19_FirstRunSuccessAchievement) },
+            { typeof(Minigame21_HiddenTerms), typeof(MG21_EarlyHiddenStartAchievement) },
+            { typeof(Minigame22_ScatteredStart), typeof(MG22_NoHintsUnder90Achievement) },
+            { typeof(Minigame23_WildStart), typeof(MG23_ThreeWrongOrderAchievement) },
+            { typeof(Minigame24_WaitAt99), typeof(MG24_TwentyRapidClicksAchievement) },
+            { typeof(Minigame26_FallingLetters), typeof(MG26_FirstCatchPerfectAchievement) },
+        };
+
+    private static void EnsureWatcher(MinigameBase game)
+    {
+        System.Type watcherType;
+        if (!WatcherByGame.TryGetValue(game.GetType(), out watcherType))
+            return;
+        if (game.GetComponent(watcherType) != null)
+            return;
+
+        AchievementStandaloneWatcher watcher =
+            game.gameObject.AddComponent(watcherType) as AchievementStandaloneWatcher;
+        if (watcher != null)
+            watcher.game = game;
+        Debug.Log("[Achievements] Added missing watcher " + watcherType.Name + " to " + game.name);
+    }
+
     public static void Begin(MinigameBase game)
     {
         if (game == null) return;
+        EnsureWatcher(game);
         string typeName = game.GetType().Name;
         const string prefix = "Minigame";
         int pos = typeName.IndexOf(prefix, System.StringComparison.OrdinalIgnoreCase);

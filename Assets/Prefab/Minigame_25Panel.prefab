@@ -203,7 +203,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: "\uD31D\uC5C5\uCC3D\uC744 \uC815\uB9AC\uD558\uACE0 START \uBC84\uD2BC\uC744
-    \uBCBD\uC5D0 \uB2FF\uC9C0 \uC54A\uAC8C GOAL\uAE4C\uC9C0 \uC62E\uAE34\uB2E4."
+    \uBCBD\uC5D0 \uB2FF\uC9C0 \uC54A\uAC8C GOAL\uAE4C\uC9C0 \uC62E\uAE30\uC2DC\uC624."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 67baecb2163c46242ab2eafe39050054, type: 2}
   m_sharedMaterial: {fileID: 633201899678641852, guid: 67baecb2163c46242ab2eafe39050054, type: 2}
@@ -3408,7 +3408,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: MG25
+  m_text: MG??
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f8e333675b37d0b4b8c6354bab31e501, type: 2}
   m_sharedMaterial: {fileID: 5012033598484532911, guid: f8e333675b37d0b4b8c6354bab31e501, type: 2}

@@ -10,7 +10,6 @@ using UnityEngine.SceneManagement;
 ///       → 챕터5는 MG21부터 처음 시작
 ///  F6 : 챕터1~4 클리어 상태로 → 챕터 선택 화면에서 챕터5 등장 연출 (어느 씬에서 눌러도 메인으로 가서 보여 줌)
 ///  F7 : 챕터5 실패 횟수 +1 (3번째부터 ? → 악마 아이콘 + B곡)
-///  F9 : 바로 챕터5 MG26부터 플레이 (MG26~30 테스트용, 챕터1~4는 깬 것으로 처리)
 /// ※ 에디터에서는 키를 누르기 전에 Game 창을 마우스로 한 번 클릭해야 키가 들어감
 /// </summary>
 public class Chapter5Shortcut : MonoBehaviour
@@ -29,17 +28,13 @@ public class Chapter5Shortcut : MonoBehaviour
         GameObject go = new GameObject("[Chapter5Shortcut]");
         DontDestroyOnLoad(go);
         instance = go.AddComponent<Chapter5Shortcut>();
-        Debug.Log("[Chapter5] 단축키 준비됨 - F5: 바로 챕터5 플레이 / F6: 챕터5 등장 연출 / F7: 실패 +1 / F9: 챕터5 MG26부터");
+        Debug.Log("[Chapter5] 단축키 준비됨 - F5: 바로 챕터5 플레이 / F6: 챕터5 등장 연출 / F7: 실패 +1");
     }
 
     private void Update()
     {
         if (Input.GetKeyDown(GoKey))
             GoToChapter5();
-
-        // F9: 챕터5를 MG26(여섯 번째 미니게임)부터
-        if (Input.GetKeyDown(KeyCode.F9))
-            GoToChapter5(5);
 
         if (Input.GetKeyDown(KeyCode.F6))
             TestRevealChapter5();
@@ -133,7 +128,7 @@ public class Chapter5Shortcut : MonoBehaviour
 
         Time.timeScale = 1f;
         Debug.Log(startIndex > 0
-            ? "[Chapter5] F9 → 챕터5 MG" + (21 + startIndex) + "부터 시작"
+            ? "[Chapter5] 챕터5 " + (startIndex + 1) + "번째 미니게임부터 시작"
             : "[Chapter5] F5 → 챕터5로 이동");
         SceneManager.LoadScene(Chapter5Scene);
     }

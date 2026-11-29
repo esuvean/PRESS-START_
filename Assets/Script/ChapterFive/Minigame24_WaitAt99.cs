@@ -654,6 +654,26 @@ public class Minigame24_WaitAt99 : MinigameBase
     {
         currentState = LoadingState.StartReady;
 
+        // 진짜 START 버튼을 함정 버튼(연타 버튼)이 있던 자리에 크게 띄움
+        RectTransform startRect = realStartButton.transform as RectTransform;
+        RectTransform completeRect = completeButton.transform as RectTransform;
+
+        if (startRect != null && completeRect != null)
+        {
+            startRect.SetParent(completeRect.parent, false);
+            startRect.anchorMin = completeRect.anchorMin;
+            startRect.anchorMax = completeRect.anchorMax;
+            startRect.pivot = completeRect.pivot;
+            startRect.anchoredPosition = completeRect.anchoredPosition;
+            startRect.sizeDelta = new Vector2(340f, 80f);
+            startRect.SetAsLastSibling();
+
+            foreach (TMPro.TMP_Text t in realStartButton.GetComponentsInChildren<TMPro.TMP_Text>(true))
+            {
+                t.fontSize = 36f;
+            }
+        }
+
         // 함정 버튼 숨기기
         completeButton.gameObject.SetActive(false);
 

@@ -744,11 +744,11 @@ public class Minigame25_PopupMaze : MinigameBase
         popup.gameObject.SetActive(false);
         Destroy(popup.gameObject);
 
-        // 함정 팝업을 닫으면 = 틀림 → 팝업 하나 새로 나옴
+        // 팝업 닫기는 절대 틀림(ERROR)으로 치지 않음, 새 팝업도 안 나옴
+        // (예전엔 함정 팝업을 닫으면 ERROR +1 & 팝업 추가였음)
         if (isTrap)
         {
-            Debug.Log("MG25: 함정 팝업! 팝업 1개 추가");
-            OnMistakeMade(position);
+            Debug.Log("MG25: 함정 팝업 닫힘 (에러 없음)");
         }
     }
 

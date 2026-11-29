@@ -4,6 +4,10 @@ using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 using CRTFilter;
 
 public class StartMenuController : MonoBehaviour
@@ -53,6 +57,14 @@ public class StartMenuController : MonoBehaviour
     // CRT Filter
     private CRTRendererFeature crtFilter;
 
+    // 모니터 오른쪽 아래 버튼 3개 중 왼쪽 첫 번째 = 초반 연출 건너뛰기
+    // (moniter.png 1920x1080 기준 첫 번째 버튼 위치: x 1216~1253, y 751~785 / 위에서부터)
+    private static readonly Vector2 SkipButtonMin = new Vector2(1210f / 1920f, 1f - 791f / 1080f);
+    private static readonly Vector2 SkipButtonMax = new Vector2(1259f / 1920f, 1f - 745f / 1080f);
+    private RectTransform skipButtonArea;
+    private Image skipButtonFlash;
+    private bool zoomStarted = false;
+
     private void Start()
     {
         // 기존 CRT Renderer Feature 검색 유지
@@ -78,6 +90,8 @@ public class StartMenuController : MonoBehaviour
 
         if (rebootPanel != null)
             rebootPanel.SetActive(false);
+
+        CreateSkipButton();
 
         // 챕터 클리어 후 복귀
         if (SessionProgress.openChapterSelectOnLoad)
@@ -150,6 +164,120 @@ public class StartMenuController : MonoBehaviour
         {
             ShowChapterSelect();
         }
+    }
+
+    // =========================================
+    // 모니터 첫 번째 버튼 = 인트로 건너뛰기
+    // =========================================
+
+    private void CreateSkipButton()
+    {
+        if (monitorView == null || monitorView.monitorFrame == null)
+            return;
+
+        GameObject go = new GameObject("IntroSkipButton", typeof(RectTransform));
+        go.layer = monitorView.monitorFrame.gameObject.layer;
+        go.transform.SetParent(monitorView.monitorFrame, false);
+
+        skipButtonArea = (RectTransform)go.transform;
+        skipButtonArea.anchorMin = SkipButtonMin;
+        skipButtonArea.anchorMax = SkipButtonMax;
+        skipButtonArea.offsetMin = Vector2.zero;
+        skipButtonArea.offsetMax = Vector2.zero;
+
+        // 누를 때 살짝 어두워지는 효과 (평소엔 안 보임)
+        skipButtonFlash = go.AddComponent<Image>();
+        skipButtonFlash.color = new Color(0f, 0f, 0f, 0f);
+        skipButtonFlash.raycastTarget = false;
+    }
+
+    private void Update()
+    {
+        if (skipButtonArea == null || !skipButtonArea.gameObject.activeInHierarchy)
+            return;
+
+        // 이미 연출이 끝났거나, 확대가 시작됐으면 무시
+        if (introFinished || zoomStarted)
+            return;
+
+        if (!ClickedThisFrame(out Vector2 mouse))
+            return;
+
+        Canvas canvas = skipButtonArea.GetComponentInParent<Canvas>();
+        Camera cam = (canvas != null && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay)
+            ? canvas.rootCanvas.worldCamera
+            : null;
+
+        if (RectTransformUtility.RectangleContainsScreenPoint(skipButtonArea, mouse, cam))
+            SkipIntro();
+    }
+
+    private static bool ClickedThisFrame(out Vector2 position)
+    {
+#if ENABLE_INPUT_SYSTEM
+        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+        {
+            position = Mouse.current.position.ReadValue();
+            return true;
+        }
+        position = Vector2.zero;
+        return false;
+#else
+        position = Input.mousePosition;
+        return Input.GetMouseButtonDown(0);
+#endif
+    }
+
+    // 인트로(노이즈 / SYSTEM CHECK / 정상화 메시지)를 바로 끝내고 모니터 확대로 넘어감
+    private void SkipIntro()
+    {
+        // 진행 중인 인트로와 타이핑을 모두 멈춤
+        StopAllCoroutines();
+
+        TurnNoiseOff();
+
+        if (noiseBackgroundPanel != null)
+            noiseBackgroundPanel.SetActive(false);
+
+        if (systemCheckPanel != null)
+            systemCheckPanel.SetActive(false);
+
+        if (rebootPanel != null)
+            rebootPanel.SetActive(false);
+
+        ShowTitle();
+
+        sequencePlaying = true;
+        StartCoroutine(FinishIntroAfterSkip());
+
+        Debug.Log("[Intro] 모니터 버튼으로 초반 연출 건너뜀");
+    }
+
+    private IEnumerator FinishIntroAfterSkip()
+    {
+        zoomStarted = true;
+
+        GameSfx.PlayGameStart();
+
+        // 버튼이 눌린 느낌
+        if (skipButtonFlash != null)
+        {
+            skipButtonFlash.color = new Color(0f, 0f, 0f, 0.35f);
+            yield return new WaitForSecondsRealtime(0.12f);
+            skipButtonFlash.color = new Color(0f, 0f, 0f, 0f);
+        }
+
+        if (monitorView != null)
+        {
+            yield return StartCoroutine(
+                monitorView.PlayZoom()
+            );
+        }
+
+        GameBgm.PlayMain();
+
+        introFinished = true;
+        sequencePlaying = false;
     }
 
     // =========================================
@@ -284,6 +412,8 @@ public class StartMenuController : MonoBehaviour
 
         // PRESS START 복귀
         ShowTitle();
+
+        zoomStarted = true;   // 확대가 시작되면 건너뛰기 버튼은 더 이상 동작 안 함
 
         if (monitorView != null)
         {

@@ -1225,7 +1225,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: "\uC5EC\uB7EC \uAC1C\uC758 \uAC00\uC0C1 \uD0ED \uC0AC\uC774\uB97C \uC774\uB3D9\uD558\uB294
-    \uC2DC\uC791 \uBC84\uD2BC\uC744 \uCD94\uCC99\uD558\uC2DC\uC624."
+    \uC2DC\uC791 \uBC84\uD2BC\uC744 \uCD94\uC801\uD558\uC2DC\uC624."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 67baecb2163c46242ab2eafe39050054, type: 2}
   m_sharedMaterial: {fileID: 633201899678641852, guid: 67baecb2163c46242ab2eafe39050054, type: 2}

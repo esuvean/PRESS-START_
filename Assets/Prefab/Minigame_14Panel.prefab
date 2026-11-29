@@ -3596,7 +3596,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: "\uC804\uC6D0 \uC7A5\uCE58\uC640 \uC785\uB825 \uC7A5\uCE58\uB97C \uC62C\uBC14\uB978
-    \uC21C\uC11C\uB85C \uC5F0\uACB0\uD558\uC5EC 'START' \uBC84\uD2BC\uC744 \uC791\uB3D9\uC2DC\uD0A4\uC624."
+    \uC21C\uC11C\uB85C \uC5F0\uACB0\uD558\uC5EC 'START' \uBC84\uD2BC\uC744 \uC791\uB3D9\uC2DC\uD0A4\uC2DC\uC624."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 67baecb2163c46242ab2eafe39050054, type: 2}
   m_sharedMaterial: {fileID: 633201899678641852, guid: 67baecb2163c46242ab2eafe39050054, type: 2}

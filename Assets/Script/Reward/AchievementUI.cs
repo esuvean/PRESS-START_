@@ -95,6 +95,12 @@ public class AchievementUI : MonoBehaviour
     private void Awake()
     {
         SetupButtons();
+
+        // 게임 시작할 때는 업적창을 항상 닫아둠 (업적 버튼을 눌러야만 열림)
+        if (achievementPanel != null)
+        {
+            achievementPanel.SetActive(false);
+        }
     }
 
     private void Start()

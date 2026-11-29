@@ -50,13 +50,14 @@ public class Minigame30_SequenceBreakout : MinigameBase
     private const string Distractors = "ENDXIPLY";
 
     // ---- 배치 ----
-    private static readonly Vector2 PanelPos = new Vector2(0f, 30f);
-    private static readonly Vector2 PanelSize = new Vector2(1480f, 580f);
+    // 판 윗변을 위쪽 제목 띠(PlatePos) 아래로 내려서 서로 안 겹치게 함
+    private static readonly Vector2 PanelPos = new Vector2(0f, -15f);
+    private static readonly Vector2 PanelSize = new Vector2(1480f, 526f);
     private static readonly Vector2 PlatePos = new Vector2(0f, 300f);
-    private static readonly Vector2 AreaPos = new Vector2(0f, 25f);
-    private static readonly Vector2 AreaSize = new Vector2(1420f, 510f);
+    private static readonly Vector2 AreaPos = new Vector2(0f, -15f);
+    private static readonly Vector2 AreaSize = new Vector2(1420f, 466f);
     private static readonly Vector2 SlotRowPos = new Vector2(0f, -338f);
-    private const float TopBrickY = 205f;
+    private const float TopBrickY = 185f;   // 판이 낮아진 만큼 벽돌도 살짝 내림
     private const float PaddleY = -215f;
 
     private enum GamePhase
@@ -612,7 +613,10 @@ public class Minigame30_SequenceBreakout : MinigameBase
     {
         phase = GamePhase.SequenceError;   // 잠깐 멈춤
         ball.gameObject.SetActive(false);
-        ShowMessage("공을 놓쳤습니다. 진행도는 <color=" + C5Kit.YellowHex + ">유지</color>됩니다.");
+        // 공을 떨어뜨리면 챕터5 오류(ERROR) 1 증가
+        ReportMistake();
+        GameSfx.Play("wrong_buzz", 0.5f);
+        ShowMessage("공을 놓쳤습니다! <color=" + C5Kit.PinkHex + ">ERROR +1</color> · 진행도는 <color=" + C5Kit.YellowHex + ">유지</color>됩니다.");
         yield return new WaitForSeconds(0.5f);
         if (!isGameActive || finished)
             yield break;

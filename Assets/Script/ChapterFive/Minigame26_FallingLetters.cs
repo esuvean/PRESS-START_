@@ -50,11 +50,12 @@ public class Minigame26_FallingLetters : MinigameBase
     private const string LetterPool = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";   // A~Z 다양하게
 
     // ---- 배치 (1920x1080 기준, 가운데 0,0) ----
-    private static readonly Vector2 PanelPos = new Vector2(0f, 30f);
-    private static readonly Vector2 PanelSize = new Vector2(1480f, 580f);
+    // 판 윗변을 위쪽 제목 띠(PlatePos) 아래로 내려서 서로 안 겹치게 함
+    private static readonly Vector2 PanelPos = new Vector2(0f, -15f);
+    private static readonly Vector2 PanelSize = new Vector2(1480f, 526f);
     private static readonly Vector2 PlatePos = new Vector2(0f, 300f);
-    private static readonly Vector2 PlayPos = new Vector2(0f, 25f);
-    private static readonly Vector2 PlaySize = new Vector2(1420f, 510f);
+    private static readonly Vector2 PlayPos = new Vector2(0f, -15f);
+    private static readonly Vector2 PlaySize = new Vector2(1420f, 466f);
     private static readonly Vector2 SlotRowPos = new Vector2(0f, -338f);
     private const float PaddleY = -215f;
 

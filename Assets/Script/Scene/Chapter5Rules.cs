@@ -10,7 +10,8 @@ using UnityEngine.UI;
 ///  - 챕터5에서 실패하면 '처음부터': 실패 횟수 +1, 챕터5 진행도 0으로, 챕터 선택 화면으로 돌아감
 ///  - 실패로 치는 것: 한 미니게임에서 5번 틀림 (ReportMistake / Fail) / 제한 시간 초과
 ///    (다음 미니게임으로 넘어가면 틀린 횟수는 0부터 다시)
-///  - 미니게임 순서: 지금은 MG21 → MG25 순서대로 (RandomOrder 를 true 로 바꾸면 랜덤 + 배지 5-1 ~ 5-5)
+///  - 미니게임 순서: MG21~30 10개를 랜덤으로 섞어서 (처음부터 할 때마다 새로 섞음, 이어 하면 같은 순서 유지)
+///    순서대로 되돌리려면 RandomOrder 를 false 로
 ///  - 미니게임 스크립트에서 직접 실패시키고 싶으면  Chapter5Rules.FailChapter();  한 줄만 부르면 됨
 ///  [에디터 테스트] 챕터5 플레이 중 F8 = 바로 실패 처리
 /// </summary>
@@ -28,7 +29,7 @@ public class Chapter5Rules : MonoBehaviour
     private const int ChapterNumber = 5;
 
     // true 로 바꾸면 챕터5 미니게임이 랜덤 순서로 나오고, 왼쪽 위 배지가 나오는 순서(5-1 ~ 5-5)로 바뀜
-    public const bool RandomOrder = false;
+    public const bool RandomOrder = true;
 
     // 이번 플레이에서 정한 챕터5 미니게임 순서 (처음부터 할 때마다 새로 섞음)
     private static List<GameObject> sessionOrder;
@@ -188,13 +189,11 @@ public class Chapter5Rules : MonoBehaviour
 
     private void SetupMinigameUI(MinigameBase game)
     {
-        int order = Mathf.Max(1, SessionProgress.GetProgress(ChapterNumber) + 1);
 
         // 왼쪽 위 MG 배지: 나오는 순서대로 5-1, 5-2, ...
         Transform badge = FindDeep(game.transform, "C5_MG");
         TMP_Text badgeText = badge != null ? badge.GetComponentInChildren<TMP_Text>(true) : null;
-        if (RandomOrder && badgeText != null)
-            badgeText.text = "5-" + order;
+        // 배지는 "MG??" 그대로 둠 (Chapter5Glitch 가 지지직 연출) - 예전엔 랜덤일 때 "5-1" 같은 순서 번호를 넣었음
 
         // 틀린 횟수 표시 (오른쪽 위 타이머 아래)
         GameObject go = new GameObject("C5_MistakeCounter", typeof(RectTransform));

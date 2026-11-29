@@ -2210,7 +2210,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: "\uC2DC\uC791\uD558\uAE30 \uBC84\uD2BC\uC744 \uB204\uB974\uC9C0 \uC54A\uACE0
-    10\uCD08 \uB3D9\uC548 \uAE30\uB2E4\uB9B0\uB2E4."
+    10\uCD08 \uB3D9\uC548 \uAE30\uB2E4\uB9AC\uC2DC\uC624."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 67baecb2163c46242ab2eafe39050054, type: 2}
   m_sharedMaterial: {fileID: 633201899678641852, guid: 67baecb2163c46242ab2eafe39050054, type: 2}

@@ -267,7 +267,7 @@ public static class Chapter5SkinTool
     {
         Common(root, 21,
             "약관 속 숨은 시작 검사",
-            "긴 약관을 읽고, 문장 속에 숨어 있는 시작 단어를 찾아 클릭한다.",
+            "긴 약관을 읽고, 문장 속에 숨어 있는 시작 단어를 찾아 클릭하시오.",
             "★★★★☆", IconObservation);
 
         // 가운데 약관 판 (남색 + 현민님 네온 테두리)
@@ -353,7 +353,7 @@ public static class Chapter5SkinTool
     {
         Common(root, 22,
             "설정 데이터 복구 검사",
-            "설정 화면 곳곳에 숨어 있는 START 글자를 모두 찾는다.",
+            "설정 화면 곳곳에 숨어 있는 START 글자를 모두 찾으시오.",
             "★★★★☆", IconBrain);
 
         // ----- 기존 설정창(SettingsSystem)과 똑같이 -----
@@ -709,7 +709,7 @@ public static class Chapter5SkinTool
     {
         Common(root, 23,
             "실행 문자 추적 검사",
-            "제멋대로 움직이는 글자를 S-T-A-R-T 순서대로 클릭한다.",
+            "제멋대로 움직이는 글자를 S-T-A-R-T 순서대로 클릭하시오.",
             "★★★★☆", IconReaction);
 
         // 점 무늬 네온 판 (현민님 23_line_back)
@@ -771,7 +771,7 @@ public static class Chapter5SkinTool
     {
         Common(root, 24,
             "실행 대기 판단 검사",
-            "99%에서 멈춘 로딩 화면에서 올바른 때를 기다렸다가 START를 누른다.",
+            "99%에서 멈춘 로딩 화면에서 올바른 때를 기다렸다가 START를 누르시오.",
             "★★★★☆", IconTiming);
 
         Vector2 windowPos = new Vector2(0f, 0f);
@@ -858,7 +858,7 @@ public static class Chapter5SkinTool
         }
 
         // 진짜 START: 창 아래쪽 (기존 START 버튼 모양)
-        StartButton(Find(root, "RealStartButton"), new Vector2(230f, 54f), 26f, true, new Vector2(0f, -355f));
+        StartButton(Find(root, "RealStartButton"), new Vector2(340f, 80f), 36f, true, new Vector2(0f, -110f));   // 연타 버튼 자리
 
         BottomText(root, null, "입력이 <color=" + YellowHex + ">항상</color> 필요한 것은 아닙니다.");
     }
@@ -870,7 +870,7 @@ public static class Chapter5SkinTool
     {
         Common(root, 25,
             "복합 실행 경로 탐색 검사",
-            "팝업창을 정리하고 START 버튼을 벽에 닿지 않게 GOAL까지 옮긴다.",
+            "팝업창을 정리하고 START 버튼을 벽에 닿지 않게 GOAL까지 옮기시오.",
             "★★★★★", IconSpatial);
 
         RectTransform play = Find(root, "PlayArea");
@@ -1047,7 +1047,7 @@ public static class Chapter5SkinTool
         if (badge != null)
         {
             TMP_Text badgeText = badge.GetComponentInChildren<TMP_Text>(true);
-            if (badgeText != null) badgeText.text = "MG" + n;
+            if (badgeText != null) badgeText.text = "MG??";   // 챕터5는 번호를 숨김 (원래: "MG" + n)
         }
 
         Transform titleT = CopyFromRef(root, "TitleText");

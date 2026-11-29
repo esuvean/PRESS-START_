@@ -107,27 +107,27 @@ public static class Chapter5SkinTool2630
                 switch (n)
                 {
                     case 26:
-                        Common(root.transform, 26, "실행 문자 수신 검사", "S-T-A-R-T 순서대로 문자를 받으세요.",
-                            "★★★★★", LoadGuid(IconReaction));
+                        Common(root.transform, 26, "실행 문자 수신 검사", "S-T-A-R-T 순서대로 문자를 받으시오.",
+                            "★★★☆☆", LoadGuid(IconReaction));
                         Art26(root);
                         break;
                     case 27:
-                        Common(root.transform, 27, "실행 장치 복구 검사", "올바른 부품을 골라 START 버튼을 완성하세요.",
-                            "★★★★★", LoadGuid(IconBrain));
+                        Common(root.transform, 27, "실행 장치 복구 검사", "올바른 부품을 골라 START 버튼을 완성하시오.",
+                            "★★☆☆☆", LoadGuid(IconBrain));
                         Art27(root);
                         break;
                     case 28:
-                        Common(root.transform, 28, "문자 중력 이동 검사", "판을 기울여 문자를 GOAL까지 이동시키세요. (드래그 / 방향키)",
-                            "★★★★★", LoadGuid(IconSpatial));
+                        Common(root.transform, 28, "문자 중력 이동 검사", "판을 기울여 문자를 GOAL까지 이동시키시오. (드래그 / 방향키)",
+                            "★★★★☆", LoadGuid(IconSpatial));
                         Art28(root);
                         break;
                     case 29:
-                        Common(root.transform, 29, "실행 경로 복구 검사", "숨은 경로를 찾아 START 순서를 복구하세요.",
+                        Common(root.transform, 29, "실행 경로 복구 검사", "숨은 경로를 찾아 START 순서를 복구하시오.",
                             "★★★★★", LoadGuid(IconBrain));
                         Art29(root);
                         break;
                     case 30:
-                        Common(root.transform, 30, "실행 문자 순서 제거 검사", "벽돌을 깨서 S-T-A-R-T 문자를 모두 모으세요.",
+                        Common(root.transform, 30, "실행 문자 순서 제거 검사", "벽돌을 깨서 S-T-A-R-T 문자를 모두 모으시오.",
                             "★★★★★", Load(IconMusclePath));
                         Art30(root);
                         break;
@@ -278,6 +278,7 @@ public static class Chapter5SkinTool2630
         });
         SetSprite(so, "obstacleSprite", H + "Chapter2/08_Xwall.png");
         SetSprite(so, "goalSprite", H + "Chapter2/08_goal.png");
+        SetSprite(so, "boardSprite", H + "Chapter2/08_line.png");
         // MG08 기울어진 창과 같은 조작감 (속도만 살짝 낮춤)
         SetNumber(so, "dragRange", 250f);
         SetNumber(so, "deadZone", 0.1f);
@@ -382,7 +383,7 @@ public static class Chapter5SkinTool2630
         if (badge != null)
         {
             TMP_Text badgeText = badge.GetComponentInChildren<TMP_Text>(true);
-            if (badgeText != null) badgeText.text = "MG" + n;
+            if (badgeText != null) badgeText.text = "MG??";   // 챕터5는 번호를 숨김 (원래: "MG" + n)
         }
 
         Transform titleT = CopyFromRef(root, "TitleText");

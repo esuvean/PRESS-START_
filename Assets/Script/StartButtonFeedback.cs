@@ -21,7 +21,8 @@ using UnityEngine.InputSystem;
 ///  3) "START!" 글자가 튀어나와 위로 떠오름
 ///  4) 화면이 아주 짧게 하얗게 번쩍
 ///  5) 소리: 딸깍 + 8비트 성공음 "띠-리-링↑"
-///  0) (맨 먼저) S · T · A · R · T 글자가 버튼에서 튀어나와 한 줄로 섰다가 다시 모이는 연출
+///  0) (지금은 꺼 둠) S · T · A · R · T 글자가 버튼에서 튀어나와 한 줄로 섰다가 다시 모이는 연출
+///     - 챕터1~4에서는 안 나옴
 ///     - MG26~30 처럼 미니게임 안에서 이미 이 연출을 한 게임은 건너뜀
 ///     - 글자 그림은 Resources/C5StartMergeArt (에디터 도구가 자동으로 만듦), 없으면 글자로 표시
 ///
@@ -95,8 +96,9 @@ public class StartButtonFeedback : MonoBehaviour
         // 연출 중에는 다른 걸 클릭하지 못하게 막기
         inputBlocker.gameObject.SetActive(true);
 
-        // 0) S·T·A·R·T 모이는 연출 (미니게임 안에서 이미 한 경우는 건너뜀)
-        if (!HasOwnMergeEffect(minigameRoot))
+        // 0) S·T·A·R·T 모이는 연출 - 챕터5(MG21~25)에서만
+        //    (챕터1~4는 알파벳 찾기 게임이 아니라서 안 함, MG26~30은 게임 안에서 이미 함)
+        if (UseLetterMerge(minigameRoot))
         {
             PlaySound(clickClip, 0.6f);
             yield return LetterMerge(ScreenToLocal(screenPos));
@@ -131,6 +133,33 @@ public class StartButtonFeedback : MonoBehaviour
         "Minigame26_FallingLetters", "Minigame27_DamagedCircuit", "Minigame28_TiltedStart",
         "Minigame29_DamagedStartRoute", "Minigame30_SequenceBreakout"
     };
+
+    // 버튼을 누른 뒤 S·T·A·R·T 모이는 연출을 따로 보여줄 미니게임 번호 (지금은 없음)
+    private static readonly int[] LetterMergeGames = { };
+
+    // 알파벳 모이는 연출을 쓸 미니게임: 챕터5 (MG21~30) 중 자체 연출이 없는 것
+    private static bool UseLetterMerge(Transform minigameRoot)
+    {
+        if (minigameRoot == null) return false;
+        MinigameBase game = minigameRoot.GetComponent<MinigameBase>();
+        if (game == null) return false;
+        // 지금은 사용 안 함: 글자를 하나씩 찾는 게임(MG22, MG23, MG26~30)은 게임 안에서 이미 글자가 모이고,
+        // 그냥 START 버튼을 누르는 게임에는 이 연출을 넣지 않기로 함
+        // 다시 쓰고 싶으면 아래 숫자 목록에 미니게임 번호를 넣으면 됨 (예: { 22, 23 })
+        if (HasOwnMergeEffect(minigameRoot)) return false;
+        return Array.IndexOf(LetterMergeGames, MinigameNumber(game)) >= 0;
+    }
+
+    // "Minigame23_WildStart" → 23 (숫자를 못 찾으면 0)
+    private static int MinigameNumber(MinigameBase game)
+    {
+        string name = game.GetType().Name;
+        if (!name.StartsWith("Minigame")) return 0;
+        int n = 0;
+        for (int i = "Minigame".Length; i < name.Length && char.IsDigit(name[i]); i++)
+            n = n * 10 + (name[i] - '0');
+        return n;
+    }
 
     private static bool HasOwnMergeEffect(Transform minigameRoot)
     {

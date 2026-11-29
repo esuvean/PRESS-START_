@@ -611,7 +611,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u2605\u2605\u2605\u2605\u2605"
+  m_text: "\u2605\u2605\u2605\u2605\u2606"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f9d6dc60d8976594480694d64f44dbbc, type: 2}
   m_sharedMaterial: {fileID: -2659394779741429022, guid: f9d6dc60d8976594480694d64f44dbbc, type: 2}
@@ -1101,7 +1101,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uD310\uC744 \uAE30\uC6B8\uC5EC \uBB38\uC790\uB97C GOAL\uAE4C\uC9C0 \uC774\uB3D9\uC2DC\uD0A4\uC138\uC694.
+  m_text: "\uD310\uC744 \uAE30\uC6B8\uC5EC \uBB38\uC790\uB97C GOAL\uAE4C\uC9C0 \uC774\uB3D9\uC2DC\uD0A4\uC2DC\uC624.
     (\uB4DC\uB798\uADF8 / \uBC29\uD5A5\uD0A4)"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 67baecb2163c46242ab2eafe39050054, type: 2}
@@ -2198,7 +2198,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: MG28
+  m_text: MG??
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: f8e333675b37d0b4b8c6354bab31e501, type: 2}
   m_sharedMaterial: {fileID: 5012033598484532911, guid: f8e333675b37d0b4b8c6354bab31e501, type: 2}
@@ -2660,6 +2660,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 5f05c331a4c085749902646766243d01, type: 3}
   obstacleSprite: {fileID: 21300000, guid: 8ef48001d25f2a842a2a6e57ed814db2, type: 3}
   goalSprite: {fileID: 21300000, guid: c4ec715e39da594448c29bb56e071e78, type: 3}
+  boardSprite: {fileID: 21300000, guid: c4edd075376cca34ba83e61e3299dfd7, type: 3}
   countMistakes: 1
   dragRange: 250
   deadZone: 0.1

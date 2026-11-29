@@ -80,8 +80,9 @@ public class Minigame27_DamagedCircuit : MinigameBase
     }
 
     // ---- 배치 (1920x1080 기준) ----
-    private static readonly Vector2 PanelPos = new Vector2(0f, 25f);
-    private static readonly Vector2 PanelSize = new Vector2(1500f, 600f);
+    // 판 윗변을 "① 부품 선택" 라벨 아래로 내려서 겹치지 않게 함 (아래쪽은 START 자리까지 덮도록 늘림)
+    private static readonly Vector2 PanelPos = new Vector2(0f, -35f);
+    private static readonly Vector2 PanelSize = new Vector2(1500f, 570f);
     private static readonly Vector2 BeltPos = new Vector2(0f, 128f);
     private static readonly Vector2 BeltSize = new Vector2(1400f, 210f);
     private const float PartY = 22f;          // 벨트 영역 안에서 부품 높이
