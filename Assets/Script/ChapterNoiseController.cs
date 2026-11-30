@@ -34,11 +34,7 @@ public class ChapterNoiseController : MonoBehaviour
 
     private void Start()
     {
-        crtFilter = Resources
-            .FindObjectsOfTypeAll<CRTRendererFeature>()
-            .FirstOrDefault(x => x.name == crtFeatureName);
-
-        if (crtFilter == null)
+        if (!FindFilter())
         {
             Debug.LogError("[NOISE] CRT Filter를 찾지 못했습니다.");
             return;
@@ -47,17 +43,38 @@ public class ChapterNoiseController : MonoBehaviour
         TurnNoiseOff();
     }
 
+    // CRT 필터 찾기 (이미 찾았으면 그대로)
+    // 코드로 만든 직후 같은 프레임에 노이즈를 틀면 Start()가 아직 안 돌아서 필터가 비어 있음 → 여기서 바로 찾음
+    private bool FindFilter()
+    {
+        if (crtFilter == null)
+        {
+            crtFilter = Resources
+                .FindObjectsOfTypeAll<CRTRendererFeature>()
+                .FirstOrDefault(x => x.name == crtFeatureName);
+        }
+
+        if (mainCamera == null)
+            mainCamera = Camera.main;
+
+        return crtFilter != null;
+    }
+
     // =========================================
     // Chapter2 종료 직전 노이즈
     // =========================================
 
     public IEnumerator PlayLightNoiseAndWait()
     {
+        FindFilter();
+
         if (crtFilter == null ||
             gameCanvas == null ||
             mainCamera == null)
         {
-            Debug.LogError("[NOISE] 연결되지 않은 오브젝트가 있습니다.");
+            Debug.LogWarning("[NOISE] 연결되지 않은 오브젝트가 있어 이번 노이즈는 건너뜁니다. " +
+                             "(필터:" + (crtFilter != null) + " 캔버스:" + (gameCanvas != null) +
+                             " 카메라:" + (mainCamera != null) + ")");
             yield break;
         }
 
@@ -113,6 +130,8 @@ public class ChapterNoiseController : MonoBehaviour
     // =========================================
     public IEnumerator PlayHeavyNoise(float duration)
     {
+        FindFilter();
+
         if (crtFilter == null ||
             gameCanvas == null ||
             mainCamera == null)

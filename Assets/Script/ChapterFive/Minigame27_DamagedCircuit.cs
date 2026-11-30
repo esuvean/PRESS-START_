@@ -42,7 +42,28 @@ public class Minigame27_DamagedCircuit : MinigameBase
     public float spawnInterval = 1.6f;
     [Tooltip("벨트 위 부품 사이 최소 빈 공간")]
     public float minPartGap = 70f;
-    [Range(0f, 1f)] public float neededPartChance = 0.4f;   // 정답 4 : 오답 6
+    [Tooltip("정상 부품이 나올 확률 (0.25 = 정상 2.5 : 불량 7.5)")]
+    [Range(0f, 1f)] public float normalPartChance = 0.25f;
+    [Tooltip("정상 부품이 나올 때, 지금 차례인 부품이 나올 확률 (너무 안 나와서 시간 초과되지 않게)")]
+    [Range(0f, 1f)] public float nextPartBias = 0.7f;
+
+    [Header("어려움: 벨트 역주행")]
+    public bool useReverseBelt = true;
+    [Tooltip("역주행이 일어나는 간격 (초, 최소~최대 중 랜덤)")]
+    public float reverseIntervalMin = 5f;
+    public float reverseIntervalMax = 9f;
+    [Tooltip("한 번 역주행할 때 거꾸로 도는 시간 (초)")]
+    public float reverseDuration = 2f;
+    [Tooltip("역주행 속도 = 벨트 속도 x 이 값")]
+    public float reverseSpeedMultiplier = 1.3f;
+
+    [Header("어려움: 조립 순서")]
+    [Tooltip("POWER > INPUT > DISPLAY > START 순서로만 넣을 수 있음. 순서가 틀리면 틀린 횟수 +1")]
+    public bool useAssemblyOrder = true;
+
+    [Header("어려움: 넣은 부품 가리기")]
+    [Tooltip("켜면: 넣은 부품을 그림 대신 색깔 네모로 가림 (검사할 때 공개)\n끄면: 넣은 부품 그림이 바로 보임. 빈 칸은 어느 쪽이든 색깔 '?'")]
+    public bool coverInstalledWithColor = false;
 
     private enum GamePhase
     {
@@ -77,7 +98,12 @@ public class Minigame27_DamagedCircuit : MinigameBase
         public Image content;
         public bool filled;
         public bool trap;
+        public Sprite installed;     // 실제로 넣은 부품 그림 (가려져 있을 때 기억용)
+        public bool revealed;        // 검사에서 정상으로 확인되어 그림이 보이는 중
+        public TextMeshProUGUI mark; // "?" 표시
     }
+
+    private static readonly string[] SlotNames = { "POWER", "INPUT", "DISPLAY", "START" };
 
     // ---- 배치 (1920x1080 기준) ----
     // 판 윗변을 "① 부품 선택" 라벨 아래로 내려서 겹치지 않게 함 (아래쪽은 START 자리까지 덮도록 늘림)
@@ -94,6 +120,11 @@ public class Minigame27_DamagedCircuit : MinigameBase
     private bool finished;
     private float spawnTimer;
     private int filledCount;
+    private float reverseTimer;      // 다음 역주행까지 남은 시간
+    private float reverseLeft;       // 지금 역주행이 끝날 때까지 남은 시간
+    private bool Reversed => reverseLeft > 0f;
+    private Image railImage;
+    private Color railBaseColor;
 
     private readonly List<MovingPart> parts = new List<MovingPart>();
     private readonly Slot[] slots = new Slot[4];
@@ -120,7 +151,9 @@ public class Minigame27_DamagedCircuit : MinigameBase
     public override void StartMinigame()
     {
         gameName = "실행 장치 복구 검사";
-        instruction = "정상 부품 4개를 골라 START 버튼을 완성하세요.";
+        instruction = useAssemblyOrder
+            ? "POWER, INPUT, DISPLAY, START 순서로 정상 부품을 조립하시오."
+            : "정상 부품 4개를 골라 START 버튼을 완성하시오.";
 
         base.StartMinigame();
         StopAllCoroutines();
@@ -129,6 +162,8 @@ public class Minigame27_DamagedCircuit : MinigameBase
         finished = false;
         filledCount = 0;
         spawnTimer = 0f;
+        reverseLeft = 0f;
+        reverseTimer = Random.Range(reverseIntervalMin, reverseIntervalMax);
         parts.Clear();
 
         BuildScreen();
@@ -136,7 +171,8 @@ public class Minigame27_DamagedCircuit : MinigameBase
 
         phase = GamePhase.Selecting;
         UpdateAssemblyText();
-        SetStatus("정상 부품과 회로를 <color=" + C5Kit.YellowHex + ">복구</color>하세요.");
+        RefreshSlotGhosts();
+        SetStatus(DefaultStatus());
 
         // 처음부터 벨트가 비어 있지 않게 몇 개 올려 둠
         float[] xs = { -560f, -365f, -170f, 25f, 220f, 415f };
@@ -175,6 +211,8 @@ public class Minigame27_DamagedCircuit : MinigameBase
             new Vector2(0f, 40f), new Vector2(1380f, 120f));
         if (railSprite == null)
             C5Kit.AddOutline(rail, C5Kit.Cyan, 3f);
+        railImage = rail;
+        railBaseColor = rail.color;
 
         belt = C5Kit.Rect(screen, "RT_Belt", BeltPos, BeltSize);
         belt.gameObject.AddComponent<RectMask2D>();
@@ -198,7 +236,11 @@ public class Minigame27_DamagedCircuit : MinigameBase
                 C5Kit.AddOutline(box, C5Kit.Cyan, 3f);
             Image content = C5Kit.Img(box.transform, "Content", ghosts[i], new Color(1f, 1f, 1f, 0.16f),
                 Vector2.zero, new Vector2(108f, 108f), true);
-            slots[i] = new Slot { rect = box.rectTransform, content = content };
+            TextMeshProUGUI mark = C5Kit.Txt(box.transform, "Mark", "?", 72f, C5Kit.White,
+                TextAlignmentOptions.Center, Vector2.zero, new Vector2(128f, 128f), font);
+            mark.raycastTarget = false;
+            mark.gameObject.SetActive(false);
+            slots[i] = new Slot { rect = box.rectTransform, content = content, mark = mark };
         }
 
         if (arrowSprite != null)
@@ -278,9 +320,10 @@ public class Minigame27_DamagedCircuit : MinigameBase
         if (slots[0] == null || belt == null)
             return;
 
+        UpdateReverse();
         MoveParts();
 
-        if (phase == GamePhase.Selecting)
+        if (phase == GamePhase.Selecting && !Reversed)
         {
             // 맨 뒤 부품이 한 칸만큼 나아가면 바로 다음 부품 (항상 같은 간격)
             float spawnX = -BeltSize.x * 0.5f - partSize * 0.6f;
@@ -289,6 +332,126 @@ public class Minigame27_DamagedCircuit : MinigameBase
         }
 
 
+    }
+
+    // =========================================
+    // 벨트 역주행 (가끔 지지직하면서 거꾸로 돎)
+    // =========================================
+    private void UpdateReverse()
+    {
+        if (Reversed)
+        {
+            reverseLeft -= Time.deltaTime;
+            if (!Reversed)
+            {
+                // 역주행 끝 → 원래대로
+                if (railImage != null) railImage.color = railBaseColor;
+                if (phase == GamePhase.Selecting)
+                    SetStatus(DefaultStatus());
+            }
+            return;
+        }
+
+        if (!useReverseBelt || phase != GamePhase.Selecting)
+            return;
+
+        reverseTimer -= Time.deltaTime;
+        if (reverseTimer <= 0f)
+            StartReverse();
+    }
+
+    private void StartReverse()
+    {
+        reverseLeft = reverseDuration;
+        reverseTimer = Random.Range(reverseIntervalMin, reverseIntervalMax);
+
+        GameSfx.Play("spark", 0.45f);
+        C5Kit.TryCrtNoise(this);
+        if (railImage != null)
+        {
+            railImage.color = new Color(1f, 0.45f, 0.7f, railBaseColor.a);
+            StartCoroutine(C5Kit.Shake(railImage.rectTransform, 0.3f, 8f));
+        }
+        HideMessage();
+        SetStatus("<color=" + C5Kit.PinkHex + ">BELT ERR0R - 벨트가 거꾸로 돕니다.</color>");
+    }
+
+    private string DefaultStatus()
+    {
+        if (!useAssemblyOrder)
+            return "정상 부품과 회로를 <color=" + C5Kit.YellowHex + ">복구</color>하시오.";
+
+        int next = NextSlot();
+        if (next >= 4)
+            return "정상 부품과 회로를 <color=" + C5Kit.YellowHex + ">복구</color>하시오.";
+        return "지금 넣을 부품: <color=" + C5Kit.YellowHex + ">" + SlotNames[next] + "</color>";
+    }
+
+    // 아직 비어 있는 첫 번째 슬롯 = 지금 넣어야 하는 차례 (다 찼으면 4)
+    private int NextSlot()
+    {
+        for (int i = 0; i < 4; i++)
+            if (slots[i] != null && !slots[i].filled)
+                return i;
+        return 4;
+    }
+
+    // 슬롯 표시
+    //  - 빈 슬롯: "?" (지금 차례인 슬롯의 "?"만 밝게)
+    //  - 넣었지만 아직 검사 전: 그림 대신 그 자리 색깔만 (POWER 노랑 / INPUT 파랑 / DISPLAY 빨강 / START 초록)
+    //    → 정상인지 불량인지는 검사할 때까지 모름
+    //  - 검사에서 정상으로 확인됨: 진짜 부품 그림
+    private static readonly Color[] SlotColors =
+    {
+        new Color32(255, 232, 26, 255),   // POWER   노랑
+        new Color32(40, 140, 255, 255),   // INPUT   파랑
+        new Color32(255, 50, 60, 255),    // DISPLAY 빨강
+        new Color32(70, 235, 110, 255)    // START   초록
+    };
+
+    private void RefreshSlotGhosts()
+    {
+        int next = useAssemblyOrder ? NextSlot() : -1;
+
+        for (int i = 0; i < 4; i++)
+        {
+            Slot s = slots[i];
+            if (s == null) continue;
+
+            if (s.filled && s.revealed)
+            {
+                if (s.mark != null) s.mark.gameObject.SetActive(false);
+                continue;
+            }
+
+            if (s.filled)
+            {
+                if (coverInstalledWithColor)
+                {
+                    s.content.sprite = null;          // 그림 없이 색깔 네모만
+                    Color c = SlotColors[i];
+                    c.a = 0.9f;
+                    s.content.color = c;
+                }
+                else
+                {
+                    s.content.sprite = s.installed;
+                    s.content.color = C5Kit.White;
+                }
+                if (s.mark != null) s.mark.gameObject.SetActive(false);
+                continue;
+            }
+
+            // 빈 슬롯: 그림은 숨기고 그 자리 색깔의 "?"만 (지금 차례인 칸만 진하게)
+            s.content.color = C5Kit.Clear;
+            if (s.mark != null)
+            {
+                s.mark.gameObject.SetActive(true);
+                Color c = SlotColors[i];
+                c.a = (next < 0 || i == next) ? 1f : 0.35f;
+                s.mark.color = c;
+            }
+        }
     }
 
     private float LastPartX()
@@ -317,13 +480,19 @@ public class Minigame27_DamagedCircuit : MinigameBase
     {
         List<PartType> needed = new List<PartType>();
         for (int i = 0; i < 4; i++)
-            if (!slots[i].filled || slots[i].trap)
+            if (!slots[i].filled)
                 needed.Add((PartType)i);
 
-        if (needed.Count > 0 && Random.value < neededPartChance)
+        if (needed.Count > 0 && Random.value < normalPartChance)
+        {
+            // 순서 규칙이 있으면 지금 차례 부품이 더 자주 나옴 (안 나와서 막히지 않게)
+            int next = NextSlot();
+            if (useAssemblyOrder && next < 4 && Random.value < nextPartBias)
+                return (PartType)next;
             return needed[Random.Range(0, needed.Count)];
+        }
 
-        // 나머지(약 60%)는 불량 부품 / EXIT
+        // 나머지(약 75%)는 불량 부품 / EXIT
         PartType[] others =
         {
             PartType.BrokenPower, PartType.WrongInput, PartType.BrokenDisplay, PartType.Exit
@@ -358,6 +527,25 @@ public class Minigame27_DamagedCircuit : MinigameBase
         float spacing = partSize + minPartGap;
         float limit = BeltSize.x * 0.5f + partSize;
         float catchUpSpeed = beltSpeed * 3f;
+
+        // 역주행 중: 모두 같은 속도로 왼쪽으로 (왼쪽 끝을 넘어가면 사라짐)
+        if (Reversed)
+        {
+            float back = beltSpeed * reverseSpeedMultiplier * Time.deltaTime;
+            for (int i = parts.Count - 1; i >= 0; i--)
+            {
+                RectTransform rt = parts[i].rect;
+                Vector2 pos = rt.anchoredPosition;
+                pos.x -= back;
+                rt.anchoredPosition = pos;
+                if (pos.x < -limit)
+                {
+                    Destroy(rt.gameObject);
+                    parts.RemoveAt(i);
+                }
+            }
+            return;
+        }
 
         for (int i = 0; i < parts.Count; i++)
         {
@@ -404,6 +592,8 @@ public class Minigame27_DamagedCircuit : MinigameBase
             part.taken = true;
             GameSfx.Play("wrong_buzz", 0.5f);
             StartCoroutine(BreakAway(part.rect));
+            if (countMistakes)
+                ReportMistake();   // EXIT 을 눌러도 틀린 횟수 +1
             ShowMessage("EXIT 은 실행 장치 부품이 아닙니다.");
             return;
         }
@@ -411,20 +601,37 @@ public class Minigame27_DamagedCircuit : MinigameBase
         int slotIndex = SlotOf(part.type);
         Slot slot = slots[slotIndex];
 
-        // 정상 부품이 이미 들어 있으면 또 넣을 필요 없음
-        if (slot.filled && !slot.trap)
+        // 이미 무언가 들어 있는 자리 (가려져 있으니 정상인지 불량인지는 알려주지 않음, 바꿔 끼울 수도 없음)
+        if (slot.filled)
         {
             StartCoroutine(C5Kit.Shake(part.rect, 0.2f, 6f));
-            ShowMessage(PartName((PartType)slotIndex) + " 자리에는 이미 정상 부품이 있습니다.");
+            ShowMessage(SlotNames[slotIndex] + " 자리는 이미 조립되었습니다.");
             return;
         }
 
-        bool wasFilled = slot.filled;
+        // 순서 규칙: 지금 차례가 아닌 부품을 누르면 틀린 횟수 +1, 그 부품은 부서져 사라짐
+        int next = NextSlot();
+        if (useAssemblyOrder && slotIndex != next)
+        {
+            part.taken = true;
+            GameSfx.Play("wrong_buzz", 0.5f);
+            StartCoroutine(BreakAway(part.rect));
+            if (countMistakes)
+                ReportMistake();
+            ShowMessage("ORDER ERR0R - 지금은 " + SlotNames[next] + " 차례입니다.");
+            return;
+        }
+
         part.taken = true;
         slot.filled = true;
         slot.trap = IsTrap(part.type);
-        if (!wasFilled)
-            filledCount++;
+        slot.installed = PartSprite(part.type);
+        slot.revealed = false;
+        filledCount++;
+
+        // 불량 부품을 넣으면 바로 틀린 횟수 +1 (슬롯에는 들어가고, 4개를 다 채운 뒤 검사에서 빠짐)
+        if (slot.trap && countMistakes)
+            ReportMistake();
 
         StartCoroutine(InstallRoutine(part, slotIndex));
     }
@@ -450,6 +657,9 @@ public class Minigame27_DamagedCircuit : MinigameBase
         StartCoroutine(C5Kit.Pop(slot.rect, 1.15f));
 
         UpdateAssemblyText();
+        RefreshSlotGhosts();   // 넣은 부품은 "?"로 가려지고, 다음 차례 슬롯이 밝아짐
+        if (phase == GamePhase.Selecting && !Reversed && messageRoutine == null)
+            SetStatus(DefaultStatus());
 
         if (phase == GamePhase.Selecting && filledCount >= 4)
             StartCoroutine(VerifyRoutine());
@@ -469,6 +679,16 @@ public class Minigame27_DamagedCircuit : MinigameBase
 
         SetStatus("SYSTEM CHECK...");
         yield return new WaitForSeconds(0.45f);
+
+        // 검사할 때 가려 두었던 부품 그림을 모두 공개
+        foreach (Slot s in slots)
+        {
+            s.content.sprite = s.installed;
+            s.content.color = C5Kit.White;
+            s.revealed = true;
+            if (s.mark != null) s.mark.gameObject.SetActive(false);
+            StartCoroutine(C5Kit.Pop(s.rect, 1.1f));
+        }
 
         // 일단은 모두 성공한 것처럼 보임
         SetStatus("<color=" + C5Kit.GreenHex + ">SYSTEM READY</color>");
@@ -492,8 +712,7 @@ public class Minigame27_DamagedCircuit : MinigameBase
         bannerText.text = "SYSTEM ERR0R";
         C5Kit.SetBanner(banner, bannerText, "SYSTEM ERR0R\n<size=30>불량 부품이 감지되었습니다</size>", C5Kit.Pink);
         SetStatus("<color=" + C5Kit.PinkHex + ">SYSTEM ERROR</color> - 불량 부품이 섞여 있습니다.");
-        if (countMistakes)
-            ReportMistake();
+        // 틀린 횟수는 불량 부품을 넣을 때 이미 올라갔으므로 여기서는 안 올림
         GameSfx.Play("spark", 0.6f);
         C5Kit.TryCrtNoise(this);
         StartCoroutine(C5Kit.Shake(panel, 0.5f, 14f));
@@ -502,27 +721,28 @@ public class Minigame27_DamagedCircuit : MinigameBase
         startSpot.color = new Color(1f, 1f, 1f, 0.2f);
 
         // 불량 부품만 빠져나감
-        Sprite[] ghosts = { powerSprite, inputSprite, displaySprite, startSprite };
         for (int i = 0; i < 4; i++)
         {
             if (!slots[i].trap) continue;
             StartCoroutine(C5Kit.Shake(slots[i].rect, 0.35f, 10f));
-            slots[i].content.sprite = ghosts[i];
-            slots[i].content.color = new Color(1f, 0.4f, 0.6f, 0.35f);
+            slots[i].content.sprite = slots[i].installed;   // 불량 부품 그림을 잠깐 보여 줌
+            slots[i].content.color = new Color(1f, 0.4f, 0.6f, 0.6f);
             slots[i].filled = false;
             slots[i].trap = false;
+            slots[i].revealed = false;
+            slots[i].installed = null;
             filledCount--;
         }
         UpdateAssemblyText();
 
         yield return new WaitForSeconds(0.9f);
-        for (int i = 0; i < 4; i++)
-            if (!slots[i].filled)
-                slots[i].content.color = new Color(1f, 1f, 1f, 0.16f);
+        RefreshSlotGhosts();   // 검사에서 정상으로 확인된 부품은 계속 보임
 
         C5Kit.HideBanner(banner);
         phase = GamePhase.Selecting;
-        SetStatus("불량 부품을 빼냈습니다. <color=" + C5Kit.YellowHex + ">정상 부품</color>을 다시 찾으세요.");
+        int next = NextSlot();
+        SetStatus("불량 부품을 빼냈습니다. 다시 <color=" + C5Kit.YellowHex + ">" +
+                  (next < 4 ? SlotNames[next] : "정상 부품") + "</color>부터 조립하시오.");
     }
 
     private IEnumerator BreakAway(RectTransform rect)
@@ -555,9 +775,9 @@ public class Minigame27_DamagedCircuit : MinigameBase
     {
         SetStatus("<color=" + C5Kit.PinkHex + ">" + text + "</color>");
         yield return new WaitForSeconds(1.6f);
-        if (phase == GamePhase.Selecting)
-            SetStatus("정상 부품과 회로를 <color=" + C5Kit.YellowHex + ">복구</color>하세요.");
         messageRoutine = null;
+        if (phase == GamePhase.Selecting && !Reversed)
+            SetStatus(DefaultStatus());
     }
 
     private void HideMessage()
@@ -639,7 +859,7 @@ public class Minigame27_DamagedCircuit : MinigameBase
     protected override void GiveHint()
     {
         if (phase == GamePhase.Selecting)
-            SetStatus("힌트: 회색·빨간 부품은 불량품입니다. 밝은 색 정상 부품만 고르세요.");
+            SetStatus("힌트: 밝게 빛나는 슬롯 순서대로, 회색·빨간 불량품은 피하시오.");
     }
 
     protected override void RestartGame()

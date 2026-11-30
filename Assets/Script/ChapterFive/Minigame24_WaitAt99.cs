@@ -40,6 +40,32 @@ public class Minigame24_WaitAt99 : MinigameBase
     [Tooltip("이 퍼센트까지 내려가면 실패 (틀린 횟수 +1, 다시 시도)")]
     public float failPercent = 50f;
 
+    [Header("어려움: 빨간불 / 초록불")]
+    [Tooltip("버튼 색이 초록일 때만 눌러야 함. 빨간불에 누르면 틀린 횟수 +1")]
+    public bool useTrafficLight = true;
+    [Tooltip("초록불 유지 시간 (초, 최소~최대 중 랜덤)")]
+    public float greenTimeMin = 1.4f;
+    public float greenTimeMax = 2.8f;
+    [Tooltip("빨간불 직전에 잠깐 노란불 (이때는 눌러도 괜찮음)")]
+    public float yellowTime = 0.35f;
+    [Tooltip("빨간불 유지 시간 (초, 최소~최대 중 랜덤)")]
+    public float redTimeMin = 0.8f;
+    public float redTimeMax = 1.6f;
+    [Tooltip("빨간불/초록불을 쓸 때 1초에 내려가는 퍼센트 (위의 Drain Per Second 대신 이 값을 씀)")]
+    public float trafficDrainPerSecond = 8f;
+    [Tooltip("빨간불일 때 1초에 내려가는 퍼센트 (0 = 빨간불 동안은 멈춤)")]
+    public float redDrainPerSecond = 0f;
+    [Tooltip("빨간불/초록불을 쓸 때 99%에서 처음 떨어지는 위치 (위의 Drop To 대신 이 값을 씀)")]
+    public float trafficDropTo = 70f;
+    [Tooltip("빨간불/초록불을 쓸 때 이 퍼센트까지 내려가면 실패 (위의 Fail Percent 대신 이 값을 씀)")]
+    public float trafficFailPercent = 0f;
+    [Tooltip("빨간불에 눌렀을 때 퍼센트가 추가로 깎이는 양")]
+    public float redPenaltyPercent = 6f;
+
+    public Color greenColor = new Color32(70, 235, 110, 255);
+    public Color yellowColor = new Color32(255, 232, 26, 255);
+    public Color redColor = new Color32(255, 45, 70, 255);
+
     [Header("Effects")]
     public float errorDisplayTime = 1.3f;
     public float successDisplayTime = 0.6f;
@@ -64,6 +90,16 @@ public class Minigame24_WaitAt99 : MinigameBase
 
     private Color originalHintColor;
 
+    // 빨간불/초록불
+    private enum LightState { Green, Yellow, Red }
+    private LightState currentLight = LightState.Green;
+    private bool redPenaltyGiven;        // 빨간불 한 번에 틀린 횟수는 1번만 올라감
+    private Image completeImage;
+    private Color completeImageBaseColor = Color.white;
+    private bool completeColorSaved;
+    private Coroutine lightRoutine;
+    private Coroutine redMessageRoutine;
+
     // =========================================
     // START
     // =========================================
@@ -81,7 +117,9 @@ public class Minigame24_WaitAt99 : MinigameBase
         gameName = "99%에서 멈춘 로딩";
 
         instruction =
-            "내려가는 로딩을 버튼 연타로 100%까지 올리십시오.";
+            useTrafficLight
+                ? "버튼이 초록색일 때만 연타해서 로딩을 100%까지 올리시오."
+                : "내려가는 로딩을 버튼 연타로 100%까지 올리시오.";
 
         // 제한 시간은 프리팹 Inspector의 Time Limit 값 사용 (챕터5 도구가 60초/90초로 맞춤)
 
@@ -302,6 +340,116 @@ public class Minigame24_WaitAt99 : MinigameBase
 
         completeButton.interactable = true;
         realStartButton.interactable = true;
+
+        // 색을 바꿀 버튼 그림 (처음 색은 기억해 둠)
+        completeImage = completeButton.targetGraphic as Image;
+        if (completeImage == null)
+            completeImage = completeButton.GetComponent<Image>();
+        if (completeImage != null && !completeColorSaved)
+        {
+            completeImageBaseColor = completeImage.color;
+            completeColorSaved = true;
+        }
+    }
+
+    // =========================================
+    // 빨간불 / 초록불
+    // =========================================
+
+    private void SetLight(LightState state)
+    {
+        currentLight = state;
+
+        if (completeImage == null)
+            return;
+
+        if (!useTrafficLight)
+        {
+            completeImage.color = completeImageBaseColor;
+            return;
+        }
+
+        switch (state)
+        {
+            case LightState.Green: completeImage.color = greenColor; break;
+            case LightState.Yellow: completeImage.color = yellowColor; break;
+            case LightState.Red: completeImage.color = redColor; break;
+        }
+    }
+
+    private void StopLight()
+    {
+        if (lightRoutine != null)
+            StopCoroutine(lightRoutine);
+        lightRoutine = null;
+
+        currentLight = LightState.Green;
+        if (completeImage != null)
+            completeImage.color = completeImageBaseColor;
+    }
+
+    // 초록 → (노랑) → 빨강 → 초록 … 반복
+    private IEnumerator LightRoutine()
+    {
+        while (currentState == LoadingState.WaitingAt99)
+        {
+            SetLight(LightState.Green);
+            yield return new WaitForSecondsRealtime(Random.Range(greenTimeMin, greenTimeMax));
+            if (currentState != LoadingState.WaitingAt99) break;
+
+            // 노란불: 빨간불 직전 경고 (깜빡임)
+            float t = 0f;
+            while (t < yellowTime && currentState == LoadingState.WaitingAt99)
+            {
+                SetLight(Mathf.FloorToInt(t / 0.08f) % 2 == 0 ? LightState.Yellow : LightState.Green);
+                t += Time.unscaledDeltaTime;
+                yield return null;
+            }
+            if (currentState != LoadingState.WaitingAt99) break;
+
+            redPenaltyGiven = false;
+            SetLight(LightState.Red);
+            yield return new WaitForSecondsRealtime(Random.Range(redTimeMin, redTimeMax));
+        }
+
+        lightRoutine = null;
+    }
+
+    // 빨간불에 눌렀음 → 틀린 횟수 +1 (빨간불 한 번에 1번만), 퍼센트도 조금 깎임
+    private void OnRedClicked()
+    {
+        SetLoadingPercent(currentPercent - redPenaltyPercent);
+
+        RectTransform rt = completeButton.transform as RectTransform;
+        if (rt != null)
+            StartCoroutine(C5Kit.Shake(rt, 0.25f, 10f));
+
+        if (redPenaltyGiven)
+            return;
+
+        redPenaltyGiven = true;
+        ReportMistake();
+        GameSfx.Play("wrong_buzz", 0.5f);
+
+        Debug.Log("MG24: 빨간불에 누름! 틀린 횟수 +1");
+
+        if (redMessageRoutine != null)
+            StopCoroutine(redMessageRoutine);
+        redMessageRoutine = StartCoroutine(RedMessageRoutine());
+    }
+
+    private IEnumerator RedMessageRoutine()
+    {
+        if (smallHintText != null)
+        {
+            smallHintText.text = "※ 빨간불에 눌렀습니다! 초록불일 때만 누르시오.";
+            smallHintText.color = redColor;
+        }
+
+        yield return new WaitForSecondsRealtime(1.2f);
+
+        UpdateHintText();
+        redMessageRoutine = null;
     }
 
     // =========================================
@@ -487,6 +635,9 @@ public class Minigame24_WaitAt99 : MinigameBase
     {
         currentState = LoadingState.WaitingAt99;
 
+        StopLight();
+        redPenaltyGiven = false;
+
         SetLoadingPercent(99f);
 
         Debug.Log("MG24: 99%에서 고장 → 퍼센트가 내려가기 시작");
@@ -504,7 +655,9 @@ public class Minigame24_WaitAt99 : MinigameBase
         if (fakeInstructionText != null)
         {
             fakeInstructionText.text =
-                "로딩이 거꾸로 내려갑니다! 버튼을 연타해서 100%로 올리세요!";
+                useTrafficLight
+                    ? "로딩이 거꾸로 내려갑니다! 초록불일 때만 연타하시오!"
+                    : "로딩이 거꾸로 내려갑니다! 버튼을 연타해서 100%로 올리시오!";
             fakeInstructionText.gameObject.SetActive(true);
         }
 
@@ -531,18 +684,30 @@ public class Minigame24_WaitAt99 : MinigameBase
                 yield break;
 
             t += Time.unscaledDeltaTime;
-            SetLoadingPercent(Mathf.Lerp(start, dropTo, Mathf.Clamp01(t / dropTime)));
+            float target = useTrafficLight ? trafficDropTo : dropTo;
+            SetLoadingPercent(Mathf.Lerp(start, target, Mathf.Clamp01(t / dropTime)));
             yield return null;
         }
 
         // 2) 이제 버튼을 누를 수 있음, 퍼센트는 계속 내려감
         completeButton.interactable = true;
 
+        // 버튼 색 바꾸기 시작 (초록부터)
+        if (useTrafficLight)
+        {
+            if (lightRoutine != null) StopCoroutine(lightRoutine);
+            lightRoutine = StartCoroutine(LightRoutine());
+        }
+
         while (currentState == LoadingState.WaitingAt99)
         {
-            SetLoadingPercent(currentPercent - drainPerSecond * Time.unscaledDeltaTime);
+            // 빨간불 동안은 누를 수 없으니 거의(또는 아예) 안 내려감
+            float drain = !useTrafficLight ? drainPerSecond
+                : currentLight == LightState.Red ? redDrainPerSecond
+                : trafficDrainPerSecond;
+            SetLoadingPercent(currentPercent - drain * Time.unscaledDeltaTime);
 
-            if (currentPercent <= failPercent)
+            if (currentPercent <= (useTrafficLight ? trafficFailPercent : failPercent))
             {
                 DrainFailed();
                 yield break;
@@ -557,6 +722,7 @@ public class Minigame24_WaitAt99 : MinigameBase
     {
         currentState = LoadingState.Error;
         failureCount++;
+        StopLight();
 
         // 챕터5: 틀린 횟수 +1
         ReportMistake();
@@ -653,6 +819,7 @@ public class Minigame24_WaitAt99 : MinigameBase
     private void ShowRealStartButton()
     {
         currentState = LoadingState.StartReady;
+        StopLight();
 
         // 진짜 START 버튼을 함정 버튼(연타 버튼)이 있던 자리에 크게 띄움
         RectTransform startRect = realStartButton.transform as RectTransform;
@@ -703,6 +870,13 @@ public class Minigame24_WaitAt99 : MinigameBase
         if (currentState != LoadingState.WaitingAt99 ||
             !completeButton.interactable)
             return;
+
+        // 빨간불에 누르면 틀림
+        if (useTrafficLight && currentLight == LightState.Red)
+        {
+            OnRedClicked();
+            return;
+        }
 
         // 연타할 때마다 퍼센트가 올라감
         SetLoadingPercent(currentPercent + pushPerClick);
@@ -761,14 +935,18 @@ public class Minigame24_WaitAt99 : MinigameBase
         {
             // 두 번 이상 실패하면 더 분명한 힌트
             smallHintText.text =
-                "※ 쉬지 말고 버튼을 아주 빠르게 연타하세요!";
+                useTrafficLight
+                    ? "※ 초록불일 때 쉬지 말고 빠르게 연타하시오!"
+                    : "※ 쉬지 말고 버튼을 아주 빠르게 연타하시오!";
 
             color.a = 1f;
         }
         else
         {
             smallHintText.text =
-                "※ 손을 멈추면 퍼센트가 계속 내려갑니다.";
+                useTrafficLight
+                    ? "※ 빨간불에 누르면 틀린 것으로 칩니다."
+                    : "※ 손을 멈추면 퍼센트가 계속 내려갑니다.";
 
             color.a = 0.8f;
         }
