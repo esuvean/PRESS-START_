@@ -198,16 +198,16 @@ public class ShotgunController : MonoBehaviour
 #if UNITY_EDITOR
     private void Update()
     {
-        // 에디터 테스트용: F9 키로 바로 샷건
-        if (Input.GetKeyDown(KeyCode.F9)) TestShotgun();
+        // 에디터 테스트용: F12 키로 바로 샷건 (F9는 엔딩 보기)
+        if (Input.GetKeyDown(KeyCode.F12)) TestShotgun();
         // 에디터 테스트용: F11 키로 두 번 치기 샷건 바로 보기
         if (Input.GetKeyDown(KeyCode.F11) && !playing)
         {
             totalFailures = Mathf.Max(totalFailures, twiceAfterFailures);
             StartCoroutine(PlayShotgun());
         }
-        // 에디터 테스트용: F10 키로 시간 초과 흉내
-        if (Input.GetKeyDown(KeyCode.F10) && !playing && (failPanel == null || !failPanel.IsShowing))
+        // 에디터 테스트용: Shift+F10 키로 시간 초과 흉내 (F10만 누르면 미니게임 넘기기)
+        if (Input.GetKeyDown(KeyCode.F10) && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && !playing && (failPanel == null || !failPanel.IsShowing))
             StartCoroutine(TimeOutRoutine());
     }
 #endif

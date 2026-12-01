@@ -384,6 +384,14 @@ public class ChapterManager : MonoBehaviour
         SessionProgress.openChapterSelectOnLoad =
             !allCleared;
 
+        // All chapters cleared -> ending (EndingSequence.cs)
+        if (allCleared)
+        {
+            isTransitioning = true;
+            EndingSequence.Play(true);
+            return;
+        }
+
         StartCoroutine(ReturnToMainScene());
     }
 

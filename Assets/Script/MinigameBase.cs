@@ -66,6 +66,7 @@ public abstract class MinigameBase : MonoBehaviour
     {
         if (!isGameActive) return;
         isGameActive = false;
+        successCalled = true;
 
         // START 성공 연출(눌림 + 이펙트 + 사운드)을 보여준 뒤 다음 게임으로 넘어감
         StartButtonFeedback.PlaySuccess(transform, () =>
@@ -74,6 +75,15 @@ public abstract class MinigameBase : MonoBehaviour
             OnGameSuccess?.Invoke();
             Destroy(gameObject);     // 플레이 영역에서 제거
         });
+    }
+
+    // F10 skip (works in build too) - EndingSequence.cs calls this
+    private bool successCalled = false;
+    public void DebugSkip()
+    {
+        if (successCalled) return;
+        isGameActive = true;
+        Success();
     }
 
     // 미니게임 실패 시 호출할 메서드 
