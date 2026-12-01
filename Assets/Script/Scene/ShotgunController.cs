@@ -39,6 +39,13 @@ public class ShotgunController : MonoBehaviour
     [Tooltip("두 번 치기 그림에서 주먹이 키보드에 닿는 프레임 번호들 (0부터)")]
     public int[] twiceImpactFrames = { 8, 13 };
 
+    [Header("키보드 밀기 (F12 테스트)")]
+    [Tooltip("비워 두면 Resources/KeyboardSwipe 폴더의 그림(keyboard_swipe_00~15)을 자동 사용")]
+    public List<Sprite> keyboardSwipeFrames = new List<Sprite>();
+    [Tooltip("키보드를 밀어내는 순간 프레임 번호 (화면 흔들림)")]
+    public int swipeImpactFrame = 12;
+    private List<Sprite> overrideFrames;   // 이번 한 번만 다른 그림으로 재생할 때
+
     // 이번 플레이 전체에서 쌓인 실패 횟수 (챕터가 바뀌어도 이어서 셈, 게임을 껐다 켜면 0)
     private static int totalFailures = 0;
     public static int TotalFailures => totalFailures;
@@ -102,6 +109,13 @@ public class ShotgunController : MonoBehaviour
             Sprite[] loaded = Resources.LoadAll<Sprite>("ShotgunTwice");
             System.Array.Sort(loaded, (a, b) => string.CompareOrdinal(a.name, b.name));
             shotgunTwiceFrames = new List<Sprite>(loaded);
+        }
+
+        if (keyboardSwipeFrames == null || keyboardSwipeFrames.Count == 0)
+        {
+            Sprite[] loaded = Resources.LoadAll<Sprite>("KeyboardSwipe");
+            System.Array.Sort(loaded, (a, b) => string.CompareOrdinal(a.name, b.name));
+            keyboardSwipeFrames = new List<Sprite>(loaded);
         }
 
         if (monitorFrame != null)
@@ -195,11 +209,15 @@ public class ShotgunController : MonoBehaviour
             StartCoroutine(PlayShotgun());
     }
 
-#if UNITY_EDITOR
+    // 테스트 키 (빌드에서도 동작)
     private void Update()
     {
-        // 에디터 테스트용: F12 키로 바로 샷건 (F9는 엔딩 보기)
-        if (Input.GetKeyDown(KeyCode.F12)) TestShotgun();
+        // F12 : 키보드 밀어내기 애니메이션 (영우님 keyboard swipe)
+        if (Input.GetKeyDown(KeyCode.F12) && !playing && keyboardSwipeFrames.Count > 0)
+        {
+            overrideFrames = keyboardSwipeFrames;
+            StartCoroutine(PlayShotgun());
+        }
         // 에디터 테스트용: F11 키로 두 번 치기 샷건 바로 보기
         if (Input.GetKeyDown(KeyCode.F11) && !playing)
         {
@@ -210,7 +228,6 @@ public class ShotgunController : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.F10) && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && !playing && (failPanel == null || !failPanel.IsShowing))
             StartCoroutine(TimeOutRoutine());
     }
-#endif
 
     public IEnumerator PlayShotgun()
     {
@@ -249,6 +266,13 @@ public class ShotgunController : MonoBehaviour
                      shotgunTwiceFrames != null && shotgunTwiceFrames.Count > 0;
         List<Sprite> frames = twice ? shotgunTwiceFrames : shotgunFrames;
         int[] impacts = twice ? twiceImpactFrames : new[] { impactFrame };
+        bool swipe = overrideFrames != null;
+        if (swipe)
+        {
+            frames = overrideFrames;
+            impacts = new[] { swipeImpactFrame };
+            overrideFrames = null;
+        }
 
         if (frameImage != null && frames.Count > 0)
             frameImage.sprite = frames[0];
@@ -271,18 +295,18 @@ public class ShotgunController : MonoBehaviour
             foreach (int hit in impacts)
             {
                 // 주먹을 내려치기 직전: '휙'
-                if (i == Mathf.Max(0, hit - 3))
+                if (i == Mathf.Max(0, hit - 3) && !swipe)
                     PlaySfx(whooshSound, 0.7f);
 
                 // 키보드에 닿는 순간: '쾅!'
                 if (i == hit)
                 {
-                    PlaySfx(slamSound, 1f);
+                    if (!swipe) PlaySfx(slamSound, 1f);
                     StartCoroutine(Shake());
                 }
 
                 // 키캡이 튀어서 떨어짐: '타닥 탁 탁'
-                if (i == hit + 1)
+                if (i == hit + 1 && !swipe)
                     PlaySfx(keycapsSound, 0.6f);
             }
 
