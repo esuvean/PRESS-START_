@@ -301,6 +301,7 @@ public class Minigame21_HiddenTerms : MinigameBase
             if (wasClick && FindHoveredHiddenLink() < 0)
             {
                 ReportMistake();
+                C5CrashFx.Show(this, null, null, "ERROR", "잘못된 데이터입니다");
                 if (statusText != null)
                     statusText.text = "잘못된 데이터입니다.";
             }

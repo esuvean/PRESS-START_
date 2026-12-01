@@ -499,10 +499,9 @@ public class Minigame28_TiltedStart : MinigameBase
             yield return null;
         }
 
-        C5Kit.SetBanner(banner, bannerText,
-            (fell ? "FALL" : "CRASH") + "\n<size=30>이번 판을 다시 시작합니다</size>", C5Kit.Pink);
+        // 실패 연출: ⚠ CRASH ⚠ 패널 + X 아이콘 + 옆 노이즈 (C5CrashFx.cs)
         ResetMotion();
-        yield return new WaitForSeconds(0.7f);
+        yield return C5CrashFx.Play(screen, font, fell ? "FALL" : "CRASH", "이번 판은 다시 시작합니다", 1.1f);
 
         if (!isGameActive || finished)
             yield break;

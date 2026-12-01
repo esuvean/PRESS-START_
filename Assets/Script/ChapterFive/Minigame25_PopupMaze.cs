@@ -759,6 +759,7 @@ public class Minigame25_PopupMaze : MinigameBase
             return;
 
         ReportMistake();
+        C5CrashFx.Show(this, null, null, "CRASH", "충돌이 감지되었습니다");
 
         // 틀리면 팝업 하나가 미로판 아무 곳에나 나옴
         SpawnPopup(MG25PopupKind.Normal, RandomPopupPosition());

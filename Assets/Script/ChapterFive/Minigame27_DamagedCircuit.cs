@@ -594,6 +594,7 @@ public class Minigame27_DamagedCircuit : MinigameBase
             StartCoroutine(BreakAway(part.rect));
             if (countMistakes)
                 ReportMistake();   // EXIT 을 눌러도 틀린 횟수 +1
+            C5CrashFx.Show(this, screen, font, "ERROR", "EXIT은 실행 장치 부품이 아닙니다", 0.9f, new Vector2(0f, 120f));
             ShowMessage("EXIT 은 실행 장치 부품이 아닙니다.");
             return;
         }
@@ -618,6 +619,7 @@ public class Minigame27_DamagedCircuit : MinigameBase
             StartCoroutine(BreakAway(part.rect));
             if (countMistakes)
                 ReportMistake();
+            C5CrashFx.Show(this, screen, font, "ORDER ERR0R", "지금은 " + SlotNames[next] + " 차례입니다", 0.9f, new Vector2(0f, 120f));
             ShowMessage("ORDER ERR0R - 지금은 " + SlotNames[next] + " 차례입니다.");
             return;
         }
@@ -709,8 +711,8 @@ public class Minigame27_DamagedCircuit : MinigameBase
         }
 
         // 가짜 성공 → 글리치 → SYSTEM ERROR
-        bannerText.text = "SYSTEM ERR0R";
-        C5Kit.SetBanner(banner, bannerText, "SYSTEM ERR0R\n<size=30>불량 부품이 감지되었습니다</size>", C5Kit.Pink);
+        C5Kit.HideBanner(banner);
+        C5CrashFx.Show(this, screen, font, "SYSTEM ERR0R", "불량 부품이 감지되었습니다", 1.6f, new Vector2(0f, 120f));
         SetStatus("<color=" + C5Kit.PinkHex + ">SYSTEM ERROR</color> - 불량 부품이 섞여 있습니다.");
         // 틀린 횟수는 불량 부품을 넣을 때 이미 올라갔으므로 여기서는 안 올림
         GameSfx.Play("spark", 0.6f);

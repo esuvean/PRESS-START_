@@ -501,7 +501,7 @@ public class Minigame26_FallingLetters : MinigameBase
             ReportMistake();
 
         GameSfx.Play("wrong_buzz", 0.6f);
-        C5Kit.SetBanner(banner, bannerText, "ERROR\n<size=34>INVALID CHARACTER</size>", C5Kit.Pink);
+        C5CrashFx.Show(this, screen, font, "ERROR", "필요 없는 문자입니다", 0.9f);
         bottomText.text = "필요 없는 문자입니다! <color=" + C5Kit.PinkHex + ">오류 +1</color>";
         StartCoroutine(C5Kit.Shake(panel, 0.3f, 10f));
 

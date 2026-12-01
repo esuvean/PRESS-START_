@@ -812,6 +812,7 @@ public class Minigame23_WildStart : MinigameBase
 
         // 챕터5: 틀린 횟수 +1 (한 미니게임에서 5번 틀리면 챕터5 처음부터)
         ReportMistake();
+        C5CrashFx.Show(this, null, null, "CRASH", "처음부터 다시 시작합니다", 1.1f);
 
         for (int i = 0; i < 5; i++)
         {

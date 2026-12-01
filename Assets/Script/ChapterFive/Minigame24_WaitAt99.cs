@@ -429,6 +429,7 @@ public class Minigame24_WaitAt99 : MinigameBase
 
         redPenaltyGiven = true;
         ReportMistake();
+        C5CrashFx.Show(this, null, null, "ERROR", "빨간불에 눌렀습니다");
         GameSfx.Play("wrong_buzz", 0.5f);
 
         Debug.Log("MG24: 빨간불에 누름! 틀린 횟수 +1");
@@ -737,15 +738,11 @@ public class Minigame24_WaitAt99 : MinigameBase
         if (smallHintText != null)
             smallHintText.gameObject.SetActive(false);
 
+        // 예전 ERROR 글자 대신 CRASH 연출 (C5CrashFx.cs)
         if (errorText != null)
-        {
-            errorText.text =
-                "ERROR\n" +
-                "LOADING DROPPED\n" +
-                "로딩이 너무 많이 내려갔습니다. 다시 시도합니다.";
-
-            errorText.gameObject.SetActive(true);
-        }
+            errorText.gameObject.SetActive(false);
+        C5CrashFx.Show(this, null, null, "ERROR", "로딩이 너무 많이 내려갔습니다",
+            Mathf.Max(0.8f, errorDisplayTime - 0.1f));
 
         StartCoroutine(RetryFrom99Routine());
     }

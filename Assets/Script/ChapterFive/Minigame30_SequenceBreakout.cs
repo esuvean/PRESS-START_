@@ -617,7 +617,7 @@ public class Minigame30_SequenceBreakout : MinigameBase
         ReportMistake();
         GameSfx.Play("wrong_buzz", 0.5f);
         ShowMessage("공을 놓쳤습니다! <color=" + C5Kit.PinkHex + ">ERROR +1</color> · 진행도는 <color=" + C5Kit.YellowHex + ">유지</color>됩니다.");
-        yield return new WaitForSeconds(0.5f);
+        yield return C5CrashFx.Play(screen, font, "ERROR", "공을 놓쳤습니다", 0.9f, new Vector2(0f, 20f));
         if (!isGameActive || finished)
             yield break;
         ResetBall();

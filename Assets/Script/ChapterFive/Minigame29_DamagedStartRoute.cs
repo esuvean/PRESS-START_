@@ -622,7 +622,7 @@ public class Minigame29_DamagedStartRoute : MinigameBase
             ReportMistake();
         GameSfx.Play("wrong_buzz", 0.6f);
 
-        C5Kit.SetBanner(banner, bannerText, "ERROR\n<size=32>INVALID ROUTE</size>", C5Kit.Pink);
+        C5CrashFx.Show(this, screen, font, "ERROR", "경로가 올바르지 않습니다", Mathf.Max(0.9f, errorDisplayTime), new Vector2(-60f, 20f));
         SetBottom("결과가 <color=" + C5Kit.PinkHex + ">START</color>가 아닙니다. 경로를 다시 고치세요.");
         StartCoroutine(C5Kit.Shake(panel, 0.4f, 12f));
         yield return C5Kit.Glitch(panel, ladder, 0.4f, 1.1f);

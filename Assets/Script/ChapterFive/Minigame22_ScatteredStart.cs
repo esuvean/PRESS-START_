@@ -1322,6 +1322,7 @@ public class Minigame22_ScatteredStart : MinigameBase
             return;
 
         ReportMistake();
+        C5CrashFx.Show(this, null, null, "ERROR", "잘못된 클릭입니다");
     }
 
     public void OnLinkClicked(string id)
