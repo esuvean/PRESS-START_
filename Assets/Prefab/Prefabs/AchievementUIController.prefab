@@ -4060,17 +4060,59 @@ MonoBehaviour:
   basicButton: {fileID: 216404705433323873}
   challengeButton: {fileID: 6996627555836565389}
   hiddenButton: {fileID: 3434030013940649766}
-  unlockedRowSprite: {fileID: 0}
-  lockedRowSprite: {fileID: 0}
-  listFont: {fileID: 0}
-  rowHeight: 100
-  titleFontSize: 27
-  descriptionFontSize: 21
-  unlockedStatusSprite: {fileID: 0}
-  lockedStatusSprite: {fileID: 0}
+  unlockedRowSprite: {fileID: 21300000, guid: b4d98b6a814ac3249842f6b2d87f18f0, type: 3}
+  lockedRowSprite: {fileID: 21300000, guid: b4d98b6a814ac3249842f6b2d87f18f0, type: 3}
+  listFont: {fileID: 11400000, guid: 165af378ec3d7694086002cfd9fa399b, type: 2}
+  titleFont: {fileID: 11400000, guid: f9d6dc60d8976594480694d64f44dbbc, type: 2}
+  rowHeight: 139
+  titleFontSize: 38
+  descriptionFontSize: 27
+  unlockedStatusSprite: {fileID: 21300000, guid: 81b8428620d9bdd4780067928d5acf98, type: 3}
+  lockedStatusSprite: {fileID: 21300000, guid: 8c6bdd271edce394dae738441d3d2317, type: 3}
   latestSortButton: {fileID: 4397958713470590081}
   earnedSortButton: {fileID: 1883797041993789295}
   categoryDropdown: {fileID: 1872474289312277543}
+  windowSprite: {fileID: 21300000, guid: abcc2fd28550ca34aacff57f6ecb4ef0, type: 3}
+  trophyBoxSprite: {fileID: 21300000, guid: e9fae7ad88a712040ae5d3a99c131d97, type: 3}
+  trophySprite: {fileID: 21300000, guid: 79403be04c169894a9e725ecbb1fda12, type: 3}
+  latestButtonSprite: {fileID: 21300000, guid: ef330dd457e69f34cb61e6db5fac83b9, type: 3}
+  earnedButtonSprite: {fileID: 21300000, guid: 19814571884a17a449d7b7e21e0f2e8b, type: 3}
+  allButtonSprite: {fileID: 21300000, guid: eeefb9276e967304fb616cbff975a36a, type: 3}
+  dropdownArrowSprite: {fileID: 21300000, guid: 31382259a8517514e9e4ce82e4e75dbd, type: 3}
+  scrollTrackSprite: {fileID: 21300000, guid: db48bc89061654841951d050ae092991, type: 3}
+  scrollHandleSprite: {fileID: 21300000, guid: 122b3b70bea801b4cbb858fd0ad6d4ee, type: 3}
+  scrollArrowSprite: {fileID: 21300000, guid: 2d86ecd99c94e2c42b9f702381133861, type: 3}
+  achievementIcons:
+  - {fileID: 21300000, guid: 579eee5ecc89c9146b8b535e4e9a5c46, type: 3}
+  - {fileID: 21300000, guid: 3a4dda88062a32a409d8a3162600c9f1, type: 3}
+  - {fileID: 21300000, guid: a21511707b879ec4c96898d5626c0bb6, type: 3}
+  - {fileID: 21300000, guid: 63312a5efd9b1e846af9396963cc8430, type: 3}
+  - {fileID: 21300000, guid: d16c8514d8cba954495fac97bc646753, type: 3}
+  - {fileID: 21300000, guid: 4c382e63acdf91f40a3b32419a077510, type: 3}
+  - {fileID: 21300000, guid: d879e43d09ec385419916d41b9f6188c, type: 3}
+  - {fileID: 21300000, guid: 8a7e32911c45b9846be68c36c09064f9, type: 3}
+  - {fileID: 21300000, guid: daf6b443e3edd4f4fb0720c650a75653, type: 3}
+  - {fileID: 21300000, guid: ba21687f0e8f1644993e4dae19670080, type: 3}
+  - {fileID: 21300000, guid: a883697b3ca96c74ca165842caf27d3e, type: 3}
+  - {fileID: 21300000, guid: 37416c9c92078a9409cbc4afc2572105, type: 3}
+  - {fileID: 21300000, guid: e4c9e387867b7384987d230d0e6be41f, type: 3}
+  - {fileID: 21300000, guid: ab900c0b9d7e4324d90b6b3b509f8991, type: 3}
+  - {fileID: 21300000, guid: e673c9ae6d40e544fb9b8da647f28a26, type: 3}
+  - {fileID: 21300000, guid: d73ca42cc1bda934ba0377d84d2349b4, type: 3}
+  - {fileID: 21300000, guid: d0978ff1c0f248b44aaebf13d6ebf631, type: 3}
+  - {fileID: 21300000, guid: 98d1d83ddb4006b46b49ce18462b963f, type: 3}
+  - {fileID: 21300000, guid: 1094d66f8fed8964bab63146b43a5b6c, type: 3}
+  - {fileID: 21300000, guid: c30f79d364ad6724bb4177c5272e7005, type: 3}
+  - {fileID: 21300000, guid: 8f272562cfeed9f4aa33aae0666bc71d, type: 3}
+  - {fileID: 21300000, guid: 71eb148c978594b4ea11873b09c3a0f3, type: 3}
+  - {fileID: 21300000, guid: ed77c2d39a2e10349a963c6a4733f0c0, type: 3}
+  - {fileID: 21300000, guid: d2395ba6a84e13f4b93ee76d7c8125e1, type: 3}
+  - {fileID: 21300000, guid: 0a6ec8a501849294cbfab0f2e0f6bce8, type: 3}
+  - {fileID: 21300000, guid: 4f0f410b8042ede4da25c1375673c38c, type: 3}
+  - {fileID: 21300000, guid: f481eacddeb35504aa1a3c21a0b678c8, type: 3}
+  - {fileID: 21300000, guid: 293222b9296ec00488102b053143a4de, type: 3}
+  - {fileID: 21300000, guid: cb9f4a537de855b428ce1f201577ccb8, type: 3}
+  - {fileID: 21300000, guid: e637d8cc6e3e2ff44b6c872d3c99cd68, type: 3}
 --- !u!1 &8625017130722957646
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,11 +1,13 @@
-
-using System.Collections.Generic;
+Ôªøusing System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
 
-// PRESS START - æ˜¿˚ ∏Ò∑œ UI
-// ±‚¡∏ Inspector ø¨∞·¿ª ¿Ø¡ˆ«œ∏Èº≠ ƒ´µÂ πËƒ°∏¶ ºˆ¡§«— πˆ¿¸
+// PRESS START - ÏóÖÏ†Å Í∏∞Î°ù UI
+// Îã§ÏõêÎãò ÏïÑÌä∏(Dawon/Achievement)ÏôÄ ÏòÅÏö∞Îãò ÏïÑÏù¥ÏΩò(Youngwoo/art/icon)ÏúºÎ°ú
+// ÏóÖÏ†Å Ï∞ΩÏùÑ ÏãúÏïà("ÏóÖÏ†Å Í∏∞Î°ù") Î™®ÏñëÏúºÎ°ú Î∞∞ÏπòÌïúÎã§.
+// Î∞∞ÏπòÎäî Ïã§ÌñâÌï† Îïå ÏΩîÎìúÍ∞Ä ÏûêÎèôÏúºÎ°ú ÎßûÏ∂òÎã§. (Ïî¨ÎßàÎã§ ÏúÑÏπòÍ∞Ä Îã¨ÎùºÎèÑ Ìï≠ÏÉÅ Í∞ôÏùÄ Î™®Ïñë)
 
 public class AchievementUI : MonoBehaviour
 {
@@ -24,19 +26,20 @@ public class AchievementUI : MonoBehaviour
     public Button challengeButton;
     public Button hiddenButton;
 
-    [Header("ART - List Row Sprites")]
+    [Header("ART - List Row Sprites (Achievement_box)")]
     public Sprite unlockedRowSprite;
     public Sprite lockedRowSprite;
 
     [Header("Optional Font")]
     public TMP_FontAsset listFont;
+    public TMP_FontAsset titleFont;
 
     [Header("List Settings")]
-    public float rowHeight = 125f;
-    public float titleFontSize = 35f;
-    public float descriptionFontSize = 25f;
+    public float rowHeight = 139f;
+    public float titleFontSize = 38f;
+    public float descriptionFontSize = 27f;
 
-    [Header("Optional - Neon Status Art")]
+    [Header("ART - Status (checkbox / lock)")]
     public Sprite unlockedStatusSprite;
     public Sprite lockedStatusSprite;
 
@@ -47,206 +50,136 @@ public class AchievementUI : MonoBehaviour
     [Header("Optional - Category Dropdown")]
     public TMP_Dropdown categoryDropdown;
 
-    private enum ListFilter
-    {
-        All,
-        Basic,
-        Challenge,
-        Hidden
-    }
+    [Header("ART - Window (Îã§ÏõêÎãò Ìè¥Îçî)")]
+    public Sprite windowSprite;          // outline
+    public Sprite trophyBoxSprite;       // trophy_box
+    public Sprite trophySprite;          // trophy
+    public Sprite latestButtonSprite;    // the_latest_button
+    public Sprite earnedButtonSprite;    // By_achievement_button
+    public Sprite allButtonSprite;       // all_button
+    public Sprite dropdownArrowSprite;   // all_button_arrow
+    public Sprite scrollTrackSprite;     // scroll_box
+    public Sprite scrollHandleSprite;    // scroll_bar
+    public Sprite scrollArrowSprite;     // scroll_arrow
 
-    private enum SortMode
-    {
-        Default,
-        Latest,
-        Earned
-    }
+    [Header("ART - Achievement Icons 01~30 (ÏòÅÏö∞Îãò Ìè¥Îçî)")]
+    [Tooltip("0Î≤à Ïπ∏ = ÏóÖÏ†Å 01, 29Î≤à Ïπ∏ = ÏóÖÏ†Å 30")]
+    public Sprite[] achievementIcons = new Sprite[30];
+
+    private enum ListFilter { All, Basic, Challenge, Hidden }
+    private enum SortMode { Default, Latest, Earned }
 
     private ListFilter currentFilter = ListFilter.All;
     private SortMode currentSort = SortMode.Default;
 
     private AchievementManager subscribedManager;
+    private readonly List<GameObject> generatedRows = new List<GameObject>();
 
-    private readonly List<GameObject> generatedRows =
-        new List<GameObject>();
+    private bool layoutBuilt;
+    private RectTransform windowRect;
+    private ScrollRect scrollRect;
 
-    private readonly Color accent =
-        new Color32(0, 232, 245, 255);
+    // ÏÉâÏÉÅ (ÏãúÏïà Í∏∞Ï§Ä)
+    private static readonly Color Cyan = new Color32(0, 232, 245, 255);
+    private static readonly Color Yellow = new Color32(255, 226, 40, 255);
+    private static readonly Color Pink = new Color32(255, 63, 191, 255);
+    private static readonly Color LockedRow = new Color32(196, 204, 238, 255);
+    private static readonly Color DescColor = new Color32(187, 205, 230, 255);
+    private static readonly Color WindowFill = new Color32(4, 12, 28, 240);
 
-    private readonly Color muted =
-        new Color32(150, 171, 201, 255);
-
-    private readonly Color cardColor =
-        new Color32(5, 20, 41, 255);
-
-    private readonly Color descriptionColor =
-        new Color32(187, 205, 230, 255);
-
-    private readonly Color normalButtonColor =
-        new Color32(14, 37, 58, 255);
-
-    private readonly Color selectedButtonColor =
-        new Color32(12, 102, 121, 255);
+    // Ï∞Ω(outline) ÌÅ¨Í∏∞ = Îã§ÏõêÎãò outline.png ÏõêÎ≥∏ ÌÅ¨Í∏∞
+    private const float WinW = 1477f;
+    private const float WinH = 841f;
 
     // =====================================
-    // √ ±‚»≠
+    // Ï¥àÍ∏∞Ìôî
     // =====================================
 
     private void Awake()
     {
         SetupButtons();
 
-        // ∞‘¿” Ω√¿€«“ ∂ß¥¬ æ˜¿˚√¢¿ª «◊ªÛ ¥›æ∆µ“ (æ˜¿˚ πˆ∆∞¿ª ¥≠∑Øæﬂ∏∏ ø≠∏≤)
         if (achievementPanel != null)
-        {
             achievementPanel.SetActive(false);
-        }
     }
 
     private void Start()
     {
         ConnectManager();
 
-        if (achievementPanel != null &&
-            achievementPanel.activeInHierarchy)
+        if (achievementPanel != null && achievementPanel.activeInHierarchy)
         {
+            BuildLayout();
             Refresh();
         }
     }
 
-    private void OnEnable()
-    {
-        ConnectManager();
-    }
-
-    private void OnDisable()
-    {
-        DisconnectManager();
-    }
-
-    private void OnDestroy()
-    {
-        DisconnectManager();
-    }
+    private void OnEnable() { ConnectManager(); }
+    private void OnDisable() { DisconnectManager(); }
+    private void OnDestroy() { DisconnectManager(); }
 
     // =====================================
-    // æ˜¿˚ ∏≈¥œ¿˙ ø¨∞·
+    // ÏóÖÏ†Å Îß§ÎãàÏ†Ä Ïó∞Í≤∞
     // =====================================
 
     private void ConnectManager()
     {
-        AchievementManager manager =
-            AchievementManager.Instance;
-
-        if (manager == subscribedManager)
-            return;
+        AchievementManager manager = AchievementManager.Instance;
+        if (manager == subscribedManager) return;
 
         DisconnectManager();
-
-        if (manager == null)
-            return;
+        if (manager == null) return;
 
         subscribedManager = manager;
-
-        subscribedManager.OnAchievementUnlocked +=
-            OnAchievementUnlocked;
+        subscribedManager.OnAchievementUnlocked += OnAchievementUnlocked;
     }
 
     private void DisconnectManager()
     {
-        if (subscribedManager == null)
-            return;
-
-        subscribedManager.OnAchievementUnlocked -=
-            OnAchievementUnlocked;
-
+        if (subscribedManager == null) return;
+        subscribedManager.OnAchievementUnlocked -= OnAchievementUnlocked;
         subscribedManager = null;
     }
 
-    private void OnAchievementUnlocked(
-        AchievementInfo achievement)
+    private void OnAchievementUnlocked(AchievementInfo achievement)
     {
-        if (achievementPanel != null &&
-            achievementPanel.activeInHierarchy)
-        {
+        if (achievementPanel != null && achievementPanel.activeInHierarchy)
             Refresh();
-        }
     }
 
     // =====================================
-    // πˆ∆∞ ¿Ã∫•∆Æ
+    // Î≤ÑÌäº Ïó∞Í≤∞
     // =====================================
 
     private void SetupButtons()
     {
-        if (closeButton != null)
-        {
-            closeButton.onClick.AddListener(Close);
-        }
+        if (closeButton != null) closeButton.onClick.AddListener(Close);
 
-        if (allButton != null)
-        {
-            allButton.onClick.AddListener(
-                () => SetFilter(ListFilter.All)
-            );
-        }
+        if (allButton != null) allButton.onClick.AddListener(() => SetFilter(ListFilter.All));
+        if (basicButton != null) basicButton.onClick.AddListener(() => SetFilter(ListFilter.Basic));
+        if (challengeButton != null) challengeButton.onClick.AddListener(() => SetFilter(ListFilter.Challenge));
+        if (hiddenButton != null) hiddenButton.onClick.AddListener(() => SetFilter(ListFilter.Hidden));
 
-        if (basicButton != null)
-        {
-            basicButton.onClick.AddListener(
-                () => SetFilter(ListFilter.Basic)
-            );
-        }
-
-        if (challengeButton != null)
-        {
-            challengeButton.onClick.AddListener(
-                () => SetFilter(ListFilter.Challenge)
-            );
-        }
-
-        if (hiddenButton != null)
-        {
-            hiddenButton.onClick.AddListener(
-                () => SetFilter(ListFilter.Hidden)
-            );
-        }
-
-        if (latestSortButton != null)
-        {
-            latestSortButton.onClick.AddListener(
-                () => SetSort(SortMode.Latest)
-            );
-        }
-
-        if (earnedSortButton != null)
-        {
-            earnedSortButton.onClick.AddListener(
-                () => SetSort(SortMode.Earned)
-            );
-        }
+        if (latestSortButton != null) latestSortButton.onClick.AddListener(() => ToggleSort(SortMode.Latest));
+        if (earnedSortButton != null) earnedSortButton.onClick.AddListener(() => ToggleSort(SortMode.Earned));
 
         if (categoryDropdown != null)
         {
-            categoryDropdown.onValueChanged.AddListener(
-                OnCategoryChanged
-            );
+            categoryDropdown.ClearOptions();
+            categoryDropdown.AddOptions(new List<string> { "Ï†ÑÏ≤¥", "Í∏∞Î≥∏", "ÎèÑÏ†Ñ", "ÌûàÎì†" });
+            categoryDropdown.onValueChanged.AddListener(OnCategoryChanged);
         }
     }
 
     // =====================================
-    // æ˜¿˚√¢ ø≠±‚ / ¥›±‚
+    // Ïó¥Í∏∞ / Îã´Í∏∞
     // =====================================
 
     public void Open()
     {
         if (achievementPanel == null)
         {
-            Debug.LogError(
-                "[AchievementUI] Achievement Panel ø¨∞· « ø‰!",
-                this
-            );
-
+            Debug.LogError("[AchievementUI] Achievement Panel Ïó∞Í≤∞ ÌïÑÏöî!", this);
             return;
         }
 
@@ -255,117 +188,94 @@ public class AchievementUI : MonoBehaviour
         achievementPanel.SetActive(true);
         achievementPanel.transform.SetAsLastSibling();
 
+        BuildLayout();
+        FitPanelToCanvas();
+
+        currentSort = SortMode.Default;
         SetFilter(ListFilter.All);
+
+        if (scrollRect != null)
+            scrollRect.verticalNormalizedPosition = 1f;
     }
 
     public void Close()
     {
         if (achievementPanel != null)
-        {
             achievementPanel.SetActive(false);
-        }
     }
 
     // =====================================
-    // « ≈Õ
+    // ÌïÑÌÑ∞ / Ï†ïÎ†¨
     // =====================================
 
     private void SetFilter(ListFilter filter)
     {
         currentFilter = filter;
 
-        UpdateFilterButtons();
-
         if (categoryDropdown != null)
-        {
-            categoryDropdown.SetValueWithoutNotify(
-                (int)filter
-            );
-        }
+            categoryDropdown.SetValueWithoutNotify((int)filter);
 
         Refresh();
     }
 
     private void OnCategoryChanged(int value)
     {
-        if (value < 0 || value > 3)
-            return;
-
+        if (value < 0 || value > 3) return;
         currentFilter = (ListFilter)value;
-
-        UpdateFilterButtons();
         Refresh();
     }
 
-    private void UpdateFilterButtons()
+    // Í∞ôÏùÄ Ï†ïÎ†¨ Î≤ÑÌäºÏùÑ Îã§Ïãú ÎàÑÎ•¥Î©¥ Í∏∞Î≥∏ ÏàúÏÑú(Î≤àÌò∏Ïàú)Î°ú ÎèåÏïÑÍ∞ÑÎã§
+    private void ToggleSort(SortMode sort)
     {
-        SetButtonColor(
-            allButton,
-            currentFilter == ListFilter.All
-        );
-
-        SetButtonColor(
-            basicButton,
-            currentFilter == ListFilter.Basic
-        );
-
-        SetButtonColor(
-            challengeButton,
-            currentFilter == ListFilter.Challenge
-        );
-
-        SetButtonColor(
-            hiddenButton,
-            currentFilter == ListFilter.Hidden
-        );
+        currentSort = currentSort == sort ? SortMode.Default : sort;
+        Refresh();
     }
 
-    private void SetButtonColor(
-        Button button,
-        bool selected)
+    private void UpdateSortButtons()
     {
-        if (button == null)
-            return;
+        TintButton(latestSortButton, currentSort == SortMode.Latest ? Yellow : Cyan);
+        TintButton(earnedSortButton, currentSort == SortMode.Earned ? Yellow : Cyan);
+        TintButton(categoryDropdown != null ? categoryDropdown.GetComponent<Selectable>() : null,
+            currentFilter == ListFilter.All ? Cyan : Yellow);
+    }
+
+    private void TintButton(Selectable button, Color color)
+    {
+        if (button == null) return;
 
         Image image = button.GetComponent<Image>();
+        if (image != null) image.color = color;
 
-        if (image != null)
+        foreach (TMP_Text t in button.GetComponentsInChildren<TMP_Text>(true))
         {
-            image.color = selected
-                ? selectedButtonColor
-                : normalButtonColor;
+            if (t.transform.parent == button.transform)
+                t.color = color;
+        }
+
+        Transform arrow = button.transform.Find("Arrow");
+        if (arrow != null)
+        {
+            Image a = arrow.GetComponent<Image>();
+            if (a != null) a.color = color;
         }
     }
 
     // =====================================
-    // ¡§∑ƒ
-    // =====================================
-
-    private void SetSort(SortMode sort)
-    {
-        currentSort = sort;
-        Refresh();
-    }
-
-    // =====================================
-    // æ˜¿˚ ∏Ò∑œ ªı∑Œ∞Ìƒß
+    // Î™©Î°ù ÏÉàÎ°úÍ≥†Ïπ®
     // =====================================
 
     public void Refresh()
     {
         ConnectManager();
+        UpdateSortButtons();
 
-        AchievementManager manager =
-            AchievementManager.Instance;
+        AchievementManager manager = AchievementManager.Instance;
 
         if (manager == null)
         {
-            if (progressText != null)
-                progressText.text = "0 / 30";
-
-            if (progressBarFill != null)
-                progressBarFill.fillAmount = 0f;
-
+            if (progressText != null) progressText.text = "0 / 30";
+            if (progressBarFill != null) progressBarFill.fillAmount = 0f;
             ClearRows();
             return;
         }
@@ -374,745 +284,705 @@ public class AchievementUI : MonoBehaviour
         int total = manager.Achievements.Count;
 
         if (progressText != null)
-        {
-            progressText.text =
-                unlocked + " / " + total;
-        }
+            progressText.text = unlocked + " / " + total;
 
         if (progressBarFill != null)
         {
-            progressBarFill.type =
-                Image.Type.Filled;
-
-            progressBarFill.fillMethod =
-                Image.FillMethod.Horizontal;
-
+            progressBarFill.type = Image.Type.Filled;
+            progressBarFill.fillMethod = Image.FillMethod.Horizontal;
             progressBarFill.fillOrigin = 0;
-
-            progressBarFill.fillAmount =
-                total > 0
-                    ? (float)unlocked / total
-                    : 0f;
+            progressBarFill.fillAmount = total > 0 ? (float)unlocked / total : 0f;
         }
 
         if (content == null)
         {
-            Debug.LogError(
-                "[AchievementUI] Content ø¨∞· « ø‰!",
-                this
-            );
-
+            Debug.LogError("[AchievementUI] Content Ïó∞Í≤∞ ÌïÑÏöî!", this);
             return;
         }
 
-        // æ˜¿˚ ƒ´µÂ∞° ¡º∞‘ «•Ω√µ«¥¬ πÆ¡¶ «ÿ∞·
-        ConfigureContentAndScrollView();
-
+        ConfigureContent();
         ClearRows();
 
-        List<AchievementInfo> list =
-            new List<AchievementInfo>();
-
-        foreach (AchievementInfo info
-                 in manager.Achievements)
+        List<AchievementInfo> list = new List<AchievementInfo>();
+        foreach (AchievementInfo info in manager.Achievements)
         {
-            if (ShouldDisplay(info))
-                list.Add(info);
+            if (ShouldDisplay(info)) list.Add(info);
         }
 
         if (currentSort == SortMode.Latest)
         {
-            // ±‚¡∏ ƒ⁄µÂøÕ µø¿œ«— ID ø™º¯
-            list.Sort(
-                (a, b) => b.id.CompareTo(a.id)
-            );
+            list.Sort((a, b) => b.id.CompareTo(a.id));
         }
         else if (currentSort == SortMode.Earned)
         {
-            // »πµÊ«— æ˜¿˚ ∏’¿˙
             list.Sort((a, b) =>
             {
-                bool aUnlocked =
-                    manager.IsUnlocked(a.id);
-
-                bool bUnlocked =
-                    manager.IsUnlocked(b.id);
-
-                if (aUnlocked != bUnlocked)
-                    return aUnlocked ? -1 : 1;
-
+                bool au = manager.IsUnlocked(a.id);
+                bool bu = manager.IsUnlocked(b.id);
+                if (au != bu) return au ? -1 : 1;
                 return a.id.CompareTo(b.id);
             });
         }
         else
         {
-            list.Sort(
-                (a, b) => a.id.CompareTo(b.id)
-            );
+            list.Sort((a, b) => a.id.CompareTo(b.id));
         }
 
         foreach (AchievementInfo info in list)
-        {
             CreateAchievementRow(manager, info);
-        }
 
-        LayoutRebuilder.ForceRebuildLayoutImmediate(
-            content
-        );
-
+        LayoutRebuilder.ForceRebuildLayoutImmediate(content);
         Canvas.ForceUpdateCanvases();
     }
 
-    private bool ShouldDisplay(
-        AchievementInfo info)
+    private bool ShouldDisplay(AchievementInfo info)
     {
         switch (currentFilter)
         {
-            case ListFilter.Basic:
-                return info.category ==
-                    AchievementCategory.Basic;
-
-            case ListFilter.Challenge:
-                return info.category ==
-                    AchievementCategory.Challenge;
-
-            case ListFilter.Hidden:
-                return info.category ==
-                    AchievementCategory.Hidden;
-
-            default:
-                return true;
+            case ListFilter.Basic: return info.category == AchievementCategory.Basic;
+            case ListFilter.Challenge: return info.category == AchievementCategory.Challenge;
+            case ListFilter.Hidden: return info.category == AchievementCategory.Hidden;
+            default: return true;
         }
     }
 
     // =====================================
-    // Scroll View / Content ≈©±‚ ∫∏¡§
+    // Ï∞Ω Î∞∞Ïπò (ÏãúÏïà Î™®ÏñëÏúºÎ°ú)
     // =====================================
 
-    private void ConfigureContentAndScrollView()
+    // Ìå®ÎÑêÏùÑ Ï∫îÎ≤ÑÏä§ Ï†ÑÏ≤¥(1920x1080)Ïóê ÎßûÏ∂òÎã§
+    private void FitPanelToCanvas()
     {
-        // Content∏¶ Viewport ∞°∑Œ ¿¸√º∑Œ »Æ¿Â
-        content.anchorMin =
-            new Vector2(0f, 1f);
+        RectTransform panelRT = achievementPanel.GetComponent<RectTransform>();
+        Canvas canvas = achievementPanel.GetComponentInParent<Canvas>();
+        if (panelRT == null || canvas == null) return;
 
-        content.anchorMax =
-            new Vector2(1f, 1f);
+        RectTransform canvasRT = canvas.rootCanvas.GetComponent<RectTransform>();
+        Transform parent = panelRT.parent;
+        float parentScale = parent != null ? parent.lossyScale.x : 1f;
+        float ratio = parentScale != 0f ? canvasRT.lossyScale.x / parentScale : 1f;
 
-        content.pivot =
-            new Vector2(0.5f, 1f);
+        panelRT.anchorMin = new Vector2(0.5f, 0.5f);
+        panelRT.anchorMax = new Vector2(0.5f, 0.5f);
+        panelRT.pivot = new Vector2(0.5f, 0.5f);
+        panelRT.sizeDelta = canvasRT.rect.size * ratio;
+        panelRT.position = canvasRT.position;
+        panelRT.localScale = Vector3.one;
+    }
 
-        content.sizeDelta =
-            new Vector2(
-                0f,
-                content.sizeDelta.y
-            );
+    private void BuildLayout()
+    {
+        if (layoutBuilt || achievementPanel == null) return;
+        layoutBuilt = true;
 
-        content.anchoredPosition = Vector2.zero;
-
-        VerticalLayoutGroup layout =
-            content.GetComponent<VerticalLayoutGroup>();
-
-        if (layout == null)
+        // ----- Î∞∞Í≤Ω (Í≤ÄÏ†ï) -----
+        Image panelImage = achievementPanel.GetComponent<Image>();
+        if (panelImage != null)
         {
-            layout =
-                content.gameObject
-                    .AddComponent<VerticalLayoutGroup>();
+            panelImage.sprite = null;
+            panelImage.color = Color.black;
+            panelImage.raycastTarget = true;
         }
 
-        layout.spacing = 14f;
+        // Îã§Î•∏ UI(ACHIEVEMENTS Î≤ÑÌäº Îì±)Î≥¥Îã§ Ìï≠ÏÉÅ ÏúÑÏóê Í∑∏Î†§ÏßÄÎèÑÎ°ù
+        Canvas overlay = achievementPanel.GetComponent<Canvas>();
+        if (overlay == null) overlay = achievementPanel.AddComponent<Canvas>();
+        overlay.overrideSorting = true;
+        overlay.sortingOrder = 500;
+        if (achievementPanel.GetComponent<GraphicRaycaster>() == null)
+            achievementPanel.AddComponent<GraphicRaycaster>();
 
-        layout.padding =
-            new RectOffset(12, 12, 10, 10);
+        // ----- Ï∞Ω (Îã§ÏõêÎãò outline) -----
+        Transform win = achievementPanel.transform.Find("AchievementWindow");
+        if (win == null && achievementPanel.transform.childCount > 0)
+            win = achievementPanel.transform.GetChild(0);
+        if (win == null) return;
 
-        layout.childAlignment =
-            TextAnchor.UpperCenter;
+        windowRect = win as RectTransform;
+        SetRect(windowRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            new Vector2(0f, -45f), new Vector2(WinW, WinH));
 
+        Image winImage = win.GetComponent<Image>();
+        if (winImage != null)
+        {
+            winImage.sprite = windowSprite;
+            winImage.type = Image.Type.Simple;
+            winImage.color = windowSprite != null ? Color.white : Cyan;
+            winImage.raycastTarget = true;
+        }
+
+        // Ï∞Ω ÏïàÏ™Ω Ïñ¥ÎëêÏö¥ Î∞îÌÉï (ÌÖåÎëêÎ¶¨ Í∑∏Î¶º Îí§Ïóê ÍπîÎ¶º)
+        Image fill = MakeImage("WindowFill", achievementPanel.transform, new Vector2(0.5f, 0.5f),
+            windowRect.anchoredPosition, new Vector2(WinW - 30f, WinH - 30f), WindowFill);
+        fill.transform.SetSiblingIndex(win.GetSiblingIndex());
+
+        // ----- Ï†úÎ™© > ÏóÖÏ†Å Í∏∞Î°ù < -----
+        Transform titleT = win.Find("WindowTitleText");
+        if (titleT != null)
+        {
+            TMP_Text title = titleT.GetComponent<TMP_Text>();
+            SetRect(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 22f), new Vector2(900f, 100f));
+            title.richText = true;
+            title.text = "<color=#FF3FBF>></color>  ÏóÖÏ†Å Í∏∞Î°ù  <color=#FF3FBF><</color>";
+            title.fontSize = 66f;
+            title.color = Color.white;
+            title.alignment = TextAlignmentOptions.Center;
+            title.enableWordWrapping = false;
+            ApplyFont(title, true);
+        }
+
+        // ----- Îí§Î°úÍ∞ÄÍ∏∞(Îã´Í∏∞) Î≤ÑÌäº -----
+        if (closeButton != null)
+        {
+            RectTransform rt = closeButton.GetComponent<RectTransform>();
+            SetRect(rt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 0f),
+                new Vector2(-60f, 24f), new Vector2(120f, 86f));
+
+            Image img = closeButton.GetComponent<Image>();
+            if (img != null)
+            {
+                img.sprite = null;
+                img.color = WindowFill;
+
+                Outline line = closeButton.GetComponent<Outline>();
+                if (line == null) line = closeButton.gameObject.AddComponent<Outline>();
+                line.effectColor = Pink;
+                line.effectDistance = new Vector2(5f, -5f);
+                line.useGraphicAlpha = false;
+
+                Outline line2 = closeButton.gameObject.AddComponent<Outline>();
+                line2.effectColor = Pink;
+                line2.effectDistance = new Vector2(-5f, 5f);
+                line2.useGraphicAlpha = false;
+            }
+
+            TMP_Text t = closeButton.GetComponentInChildren<TMP_Text>(true);
+            if (t != null)
+            {
+                Stretch(t.rectTransform, 0f, 0f, 0f, 4f);
+                t.text = "<";
+                t.fontSize = 56f;
+                t.color = Color.white;
+                t.alignment = TextAlignmentOptions.Center;
+                ApplyFont(t, true);
+            }
+        }
+
+        // ----- Ìä∏Î°úÌîº Î∞ïÏä§ + 12 / 30 -----
+        Image trophyBox = MakeImage("TrophyBox", win, new Vector2(0f, 1f), Vector2.zero,
+            new Vector2(347f, 86f), Color.white);
+        SetRect(trophyBox.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+            new Vector2(80f, -62f), new Vector2(347f, 86f));
+        trophyBox.sprite = trophyBoxSprite;
+        if (trophyBoxSprite == null) trophyBox.color = Yellow;
+
+        Image trophy = MakeImage("Trophy", trophyBox.transform, new Vector2(0f, 0.5f),
+            new Vector2(58f, 0f), new Vector2(66f, 58f), Color.white);
+        trophy.sprite = trophySprite;
+        if (trophySprite == null) trophy.enabled = false;
+
+        if (progressText != null)
+        {
+            progressText.transform.SetParent(trophyBox.transform, false);
+            Stretch(progressText.rectTransform, 100f, 16f, 0f, 2f);
+            progressText.fontSize = 46f;
+            progressText.color = Color.white;
+            progressText.alignment = TextAlignmentOptions.Center;
+            progressText.enableWordWrapping = false;
+            ApplyFont(progressText, true);
+        }
+
+        Transform barBG = win.Find("ProgressBarBG");
+        if (barBG != null) barBG.gameObject.SetActive(false);
+
+        // ----- ÏµúÏã†Ïàú / Îã¨ÏÑ±Ïàú / Ï†ÑÏ≤¥ -----
+        StyleSortButton(latestSortButton, latestButtonSprite, "ÏµúÏã†Ïàú", new Vector2(626f, -62f), 229f);
+        StyleSortButton(earnedSortButton, earnedButtonSprite, "Îã¨ÏÑ±Ïàú", new Vector2(886f, -62f), 229f);
+        StyleDropdown(new Vector2(1146f, -62f));
+
+        // ÏòàÏ†Ñ Î≤ÑÌäº(Ï†ÑÏ≤¥/Í∏∞Î≥∏/ÎèÑÏ†Ñ/ÌûàÎì†)ÏùÄ ÏãúÏïàÏóê ÏóÜÏúºÎØÄÎ°ú Ïà®ÍπÄ
+        foreach (Button b in new[] { allButton, basicButton, challengeButton, hiddenButton })
+            if (b != null) b.gameObject.SetActive(false);
+
+        // ----- Î™©Î°ù(Scroll View) + Ïä§ÌÅ¨Î°§Î∞î -----
+        BuildScroll(win);
+    }
+
+    private void StyleSortButton(Button button, Sprite sprite, string label, Vector2 topLeft, float width)
+    {
+        if (button == null) return;
+
+        RectTransform rt = button.GetComponent<RectTransform>();
+        SetRect(rt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), topLeft, new Vector2(width, 86f));
+
+        Image img = button.GetComponent<Image>();
+        if (img != null)
+        {
+            img.sprite = sprite;
+            img.type = Image.Type.Simple;
+            img.color = Cyan;
+        }
+
+        ColorBlock cb = button.colors;
+        cb.normalColor = Color.white;
+        cb.highlightedColor = new Color(1f, 1f, 1f, 0.85f);
+        cb.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+        cb.selectedColor = Color.white;
+        button.colors = cb;
+
+        TMP_Text t = button.GetComponentInChildren<TMP_Text>(true);
+        if (t != null)
+        {
+            Stretch(t.rectTransform, 74f, 14f, 0f, 2f);
+            t.text = label;
+            t.fontSize = 36f;
+            t.alignment = TextAlignmentOptions.Center;
+            t.enableWordWrapping = false;
+            ApplyFont(t, true);
+        }
+    }
+
+    private void StyleDropdown(Vector2 topLeft)
+    {
+        if (categoryDropdown == null) return;
+
+        RectTransform rt = categoryDropdown.GetComponent<RectTransform>();
+        SetRect(rt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), topLeft, new Vector2(245f, 86f));
+
+        Image img = categoryDropdown.GetComponent<Image>();
+        if (img != null)
+        {
+            img.sprite = allButtonSprite;
+            img.type = Image.Type.Simple;
+            img.color = Cyan;
+        }
+
+        if (categoryDropdown.captionText != null)
+        {
+            TMP_Text cap = categoryDropdown.captionText;
+            Stretch(cap.rectTransform, 74f, 52f, 0f, 2f);
+            cap.fontSize = 36f;
+            cap.alignment = TextAlignmentOptions.Center;
+            cap.enableWordWrapping = false;
+            ApplyFont(cap, true);
+        }
+
+        Transform arrow = categoryDropdown.transform.Find("Arrow");
+        if (arrow != null)
+        {
+            Image a = arrow.GetComponent<Image>();
+            a.sprite = dropdownArrowSprite;
+            a.preserveAspect = true;
+            SetRect(a.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-38f, 0f), new Vector2(33f, 20f));
+        }
+
+        // ÌéºÏ≥êÏßÄÎäî Î™©Î°ù ÏÉâ
+        RectTransform template = categoryDropdown.template;
+        if (template != null)
+        {
+            Image tImg = template.GetComponent<Image>();
+            if (tImg != null) tImg.color = new Color32(6, 18, 38, 250);
+
+            SetRect(template, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -6f), new Vector2(0f, 4f * 56f + 12f));
+
+            Toggle item = template.GetComponentInChildren<Toggle>(true);
+            if (item != null)
+            {
+                RectTransform irt = item.GetComponent<RectTransform>();
+                irt.sizeDelta = new Vector2(irt.sizeDelta.x, 56f);
+
+                Image bg = item.targetGraphic as Image;
+                if (bg != null) bg.color = Color.white;
+
+                ColorBlock cb = item.colors;
+                cb.normalColor = new Color32(6, 18, 38, 255);
+                cb.highlightedColor = new Color32(12, 80, 100, 255);
+                cb.pressedColor = new Color32(12, 102, 121, 255);
+                cb.selectedColor = new Color32(12, 80, 100, 255);
+                item.colors = cb;
+
+                if (item.graphic != null) item.graphic.color = Yellow;
+
+                TMP_Text label = item.GetComponentInChildren<TMP_Text>(true);
+                if (label != null)
+                {
+                    label.color = Color.white;
+                    label.fontSize = 34f;
+                    label.alignment = TextAlignmentOptions.Center;
+                    ApplyFont(label, true);
+                }
+            }
+
+            Scrollbar sb = template.GetComponentInChildren<Scrollbar>(true);
+            if (sb != null) sb.gameObject.SetActive(false);
+        }
+    }
+
+    private void BuildScroll(Transform win)
+    {
+        scrollRect = win.GetComponentInChildren<ScrollRect>(true);
+        if (scrollRect == null && content != null)
+            scrollRect = content.GetComponentInParent<ScrollRect>(true);
+        if (scrollRect == null) return;
+
+        // ÎìúÎ°≠Îã§Ïö¥ ÌÖúÌîåÎ¶ø ÏïàÏùò ScrollRectÎ•º ÏûòÎ™ª Ïû°ÏßÄ ÏïäÎèÑÎ°ù
+        if (categoryDropdown != null && scrollRect.transform.IsChildOf(categoryDropdown.transform) && content != null)
+            scrollRect = content.GetComponentInParent<ScrollRect>(true);
+
+        RectTransform svRT = scrollRect.GetComponent<RectTransform>();
+        const float listTop = -172f;
+        const float listH = 583f;
+
+        SetRect(svRT, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+            new Vector2(77f, listTop), new Vector2(1229f, listH));
+
+        Image svImage = scrollRect.GetComponent<Image>();
+        if (svImage != null) svImage.color = Color.clear;
+
+        scrollRect.horizontal = false;
+        scrollRect.vertical = true;
+        scrollRect.movementType = ScrollRect.MovementType.Clamped;
+        scrollRect.scrollSensitivity = 45f;
+        scrollRect.content = content;
+
+        if (scrollRect.horizontalScrollbar != null)
+            scrollRect.horizontalScrollbar.gameObject.SetActive(false);
+        scrollRect.horizontalScrollbar = null;
+
+        RectTransform viewport = scrollRect.viewport != null ? scrollRect.viewport : content.parent as RectTransform;
+        if (viewport != null)
+        {
+            scrollRect.viewport = viewport;
+            SetRect(viewport, Vector2.zero, Vector2.one, new Vector2(0f, 1f), Vector2.zero, Vector2.zero);
+
+            Image vImg = viewport.GetComponent<Image>();
+            if (vImg != null) vImg.color = Color.white;
+
+            Mask mask = viewport.GetComponent<Mask>();
+            if (mask != null) mask.showMaskGraphic = false;
+        }
+
+        // ----- Ïò§Î•∏Ï™Ω Ïä§ÌÅ¨Î°§Î∞î (Îã§ÏõêÎãò scroll_box / scroll_bar / scroll_arrow) -----
+        Scrollbar bar = scrollRect.verticalScrollbar;
+        if (bar != null)
+        {
+            const float colX = 1333f;
+            const float arrowGap = 50.5f;
+
+            bar.transform.SetParent(win, false);
+            bar.gameObject.SetActive(true);
+            bar.direction = Scrollbar.Direction.BottomToTop;
+
+            RectTransform barRT = bar.GetComponent<RectTransform>();
+            SetRect(barRT, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(colX, listTop - arrowGap), new Vector2(59f, 482f));
+
+            Image track = bar.GetComponent<Image>();
+            if (track != null)
+            {
+                track.sprite = scrollTrackSprite;
+                track.type = Image.Type.Simple;
+                track.color = scrollTrackSprite != null ? Color.white : Cyan;
+            }
+
+            if (bar.handleRect != null)
+            {
+                RectTransform sliding = bar.handleRect.parent as RectTransform;
+                if (sliding != null)
+                    SetRect(sliding, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-24f, -16f));
+
+                bar.handleRect.sizeDelta = Vector2.zero;
+                bar.handleRect.anchoredPosition = Vector2.zero;
+
+                Image handle = bar.handleRect.GetComponent<Image>();
+                if (handle != null)
+                {
+                    handle.sprite = scrollHandleSprite;
+                    handle.type = Image.Type.Simple;
+                    handle.color = scrollHandleSprite != null ? Color.white : Pink;
+                }
+
+                ColorBlock cb = bar.colors;
+                cb.normalColor = Color.white;
+                cb.highlightedColor = new Color(1f, 0.85f, 0.95f, 1f);
+                cb.pressedColor = new Color(0.85f, 0.7f, 0.8f, 1f);
+                cb.selectedColor = Color.white;
+                bar.colors = cb;
+            }
+
+            scrollRect.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+
+            // ÏúÑ/ÏïÑÎûò ÌôîÏÇ¥Ìëú
+            Image arrows = MakeImage("ScrollArrows", win, new Vector2(0f, 1f), Vector2.zero,
+                new Vector2(59f, listH), Color.white);
+            SetRect(arrows.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(colX, listTop), new Vector2(59f, listH));
+            arrows.sprite = scrollArrowSprite;
+            if (scrollArrowSprite == null) arrows.enabled = false;
+
+            MakeArrowButton(win, "ScrollUp", new Vector2(colX, listTop), +1);
+            MakeArrowButton(win, "ScrollDown", new Vector2(colX, listTop - listH + 52f), -1);
+        }
+    }
+
+    private void MakeArrowButton(Transform win, string name, Vector2 topLeft, int dir)
+    {
+        GameObject go = NewUIObject(name, win, typeof(Image), typeof(Button));
+        RectTransform rt = go.GetComponent<RectTransform>();
+        SetRect(rt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f), topLeft, new Vector2(59f, 52f));
+
+        Image img = go.GetComponent<Image>();
+        img.color = Color.clear;
+
+        go.GetComponent<Button>().onClick.AddListener(() => ScrollByRows(dir));
+    }
+
+    private void ScrollByRows(int dir)
+    {
+        if (scrollRect == null || content == null) return;
+
+        RectTransform vp = scrollRect.viewport;
+        float hidden = content.rect.height - (vp != null ? vp.rect.height : 0f);
+        if (hidden <= 0f) return;
+
+        float step = (Mathf.Max(110f, rowHeight) + 9f) / hidden;
+        scrollRect.verticalNormalizedPosition =
+            Mathf.Clamp01(scrollRect.verticalNormalizedPosition + dir * step);
+    }
+
+    // =====================================
+    // Content ÏÑ§Ï†ï
+    // =====================================
+
+    private void ConfigureContent()
+    {
+        content.anchorMin = new Vector2(0f, 1f);
+        content.anchorMax = new Vector2(1f, 1f);
+        content.pivot = new Vector2(0.5f, 1f);
+        content.sizeDelta = new Vector2(0f, content.sizeDelta.y);
+
+        VerticalLayoutGroup layout = content.GetComponent<VerticalLayoutGroup>();
+        if (layout == null) layout = content.gameObject.AddComponent<VerticalLayoutGroup>();
+
+        layout.spacing = 9f;
+        layout.padding = new RectOffset(0, 0, 0, 0);
+        layout.childAlignment = TextAnchor.UpperCenter;
         layout.childControlWidth = true;
         layout.childControlHeight = true;
-
         layout.childForceExpandWidth = true;
         layout.childForceExpandHeight = false;
 
-        ContentSizeFitter fitter =
-            content.GetComponent<ContentSizeFitter>();
+        ContentSizeFitter fitter = content.GetComponent<ContentSizeFitter>();
+        if (fitter == null) fitter = content.gameObject.AddComponent<ContentSizeFitter>();
 
-        if (fitter == null)
-        {
-            fitter =
-                content.gameObject
-                    .AddComponent<ContentSizeFitter>();
-        }
-
-        fitter.horizontalFit =
-            ContentSizeFitter.FitMode.Unconstrained;
-
-        fitter.verticalFit =
-            ContentSizeFitter.FitMode.PreferredSize;
-
-        ScrollRect scroll =
-            content.GetComponentInParent<ScrollRect>();
-
-        if (scroll == null)
-            return;
-
-        scroll.content = content;
-        scroll.horizontal = false;
-        scroll.vertical = true;
-
-        // ±‚∫ª »∏ªˆ Scroll View πË∞Ê∏∏ ∫Ø∞Ê
-        Image scrollBackground =
-            scroll.GetComponent<Image>();
-
-        if (scrollBackground != null &&
-            (scrollBackground.sprite == null ||
-             scrollBackground.sprite.name == "Background"))
-        {
-            scrollBackground.color =
-                new Color32(5, 16, 35, 255);
-        }
-
-        RectTransform viewport =
-            scroll.viewport;
-
-        if (viewport == null)
-        {
-            viewport =
-                content.parent as RectTransform;
-        }
-
-        if (viewport != null)
-        {
-            scroll.viewport = viewport;
-
-            Image viewportImage =
-                viewport.GetComponent<Image>();
-
-            if (viewportImage != null &&
-                (viewportImage.sprite == null ||
-                 viewportImage.sprite.name == "UISprite" ||
-                 viewportImage.sprite.name == "Background"))
-            {
-                viewportImage.color = Color.clear;
-            }
-        }
+        fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
     }
 
     // =====================================
-    // ¿Ã¿¸ ƒ´µÂ ¡¶∞≈
+    // ÏóÖÏ†Å Ìïú Ï§Ñ ÎßåÎì§Í∏∞
     // =====================================
 
     private void ClearRows()
     {
         foreach (GameObject row in generatedRows)
         {
-            if (row == null)
-                continue;
-
+            if (row == null) continue;
             row.SetActive(false);
             Destroy(row);
         }
-
         generatedRows.Clear();
     }
 
-    // =====================================
-    // æ˜¿˚ ƒ´µÂ ª˝º∫
-    // =====================================
-
-    private void CreateAchievementRow(
-        AchievementManager manager,
-        AchievementInfo info)
+    private Sprite GetIcon(AchievementManager manager, int id)
     {
-        bool unlocked =
-            manager.IsUnlocked(info.id);
+        if (achievementIcons != null && id >= 1 && id <= achievementIcons.Length && achievementIcons[id - 1] != null)
+            return achievementIcons[id - 1];
 
-        float height =
-            Mathf.Max(110f, rowHeight);
+        return manager != null ? manager.GetIcon(id) : null;
+    }
 
-        GameObject row = NewUIObject(
-            "Achievement_" + info.id.ToString("00"),
-            content,
-            typeof(Image),
-            typeof(LayoutElement)
-        );
+    private void CreateAchievementRow(AchievementManager manager, AchievementInfo info)
+    {
+        bool unlocked = manager.IsUnlocked(info.id);
+        bool hidden = info.category == AchievementCategory.Hidden && !unlocked;
+        float height = Mathf.Max(110f, rowHeight);
 
-        RectTransform rowRect =
-            row.GetComponent<RectTransform>();
+        GameObject row = NewUIObject("Achievement_" + info.id.ToString("00"), content,
+            typeof(Image), typeof(LayoutElement));
 
-        rowRect.anchorMin =
-            new Vector2(0f, 1f);
-
-        rowRect.anchorMax =
-            new Vector2(1f, 1f);
-
-        rowRect.pivot =
-            new Vector2(0.5f, 0.5f);
-
-        rowRect.sizeDelta =
-            new Vector2(0f, height);
-
-        LayoutElement element =
-            row.GetComponent<LayoutElement>();
-
+        LayoutElement element = row.GetComponent<LayoutElement>();
         element.minHeight = height;
         element.preferredHeight = height;
         element.flexibleHeight = 0f;
         element.flexibleWidth = 1f;
 
+        // Ï§Ñ ÌÖåÎëêÎ¶¨ (Îã§ÏõêÎãò Achievement_box)
         Image bg = row.GetComponent<Image>();
-
-        Sprite sprite = unlocked
-            ? unlockedRowSprite
-            : lockedRowSprite;
-
-        if (sprite != null)
-        {
-            bg.sprite = sprite;
-            bg.type = Image.Type.Simple;
-            bg.color = Color.white;
-        }
-        else
-        {
-            bg.color = cardColor;
-
-            ApplyOutline(
-                row,
-                unlocked ? accent : muted,
-                3f
-            );
-        }
-
+        Sprite rowSprite = unlocked ? unlockedRowSprite : (lockedRowSprite != null ? lockedRowSprite : unlockedRowSprite);
+        bg.sprite = rowSprite;
+        bg.type = Image.Type.Simple;
+        bg.color = unlocked ? Cyan : LockedRow;
         bg.raycastTarget = false;
 
-        // =============================
-        // øﬁ¬  æ˜¿˚ æ∆¿Ãƒ‹
-        // =============================
+        // ÏïÑÏù¥ÏΩò (ÏòÅÏö∞Îãò icon_01~30) - ÏôºÏ™Ω Ïπ∏ (0~203px)
+        Sprite icon = GetIcon(manager, info.id);
+        Image art = MakeImage("AchievementIcon", row.transform, new Vector2(0f, 0.5f),
+            new Vector2(103f, 0f), new Vector2(108f, 112f), Color.white);
+        art.preserveAspect = true;
 
-        Image iconFrame = MakeImage(
-            "IconFrame",
-            row.transform,
-            new Vector2(0f, 0.5f),
-            new Vector2(66f, 0f),
-            new Vector2(84f, 84f),
-            new Color32(9, 29, 53, 255)
-        );
-
-        ApplyOutline(
-            iconFrame.gameObject,
-            unlocked ? Color.white : muted,
-            2f
-        );
-
-        Sprite iconSprite = unlocked
-            ? manager.GetIcon(info.id)
-            : manager.lockedIcon;
-
-        if (iconSprite != null)
+        if (hidden)
         {
-            Image art = MakeImage(
-                "AchievementIcon",
-                iconFrame.transform,
-                new Vector2(0.5f, 0.5f),
-                Vector2.zero,
-                new Vector2(70f, 70f),
-                Color.white
-            );
+            // ÌûàÎì† ÏóÖÏ†ÅÏùÄ ÏïÑÏßÅ Î™ª ÏñªÏóàÏúºÎ©¥ "?" Î°ú Í∞ÄÎ¶∞Îã§
+            art.sprite = icon;
+            art.color = new Color(0.32f, 0.32f, 0.38f, 1f);
 
-            art.sprite = iconSprite;
-            art.preserveAspect = true;
+            TMP_Text q = MakeText("HiddenMark", art.transform, "?", 72f, Color.white, new Vector2(108f, 112f));
+            q.alignment = TextAlignmentOptions.Center;
+            ApplyFont(q, true);
+        }
+        else if (icon != null)
+        {
+            art.sprite = icon;
+            art.color = unlocked ? Color.white : new Color(0.55f, 0.55f, 0.6f, 1f);
         }
         else
         {
-            TMP_Text fallback = MakeText(
-                "FallbackIcon",
-                iconFrame.transform,
-                unlocked
-                    ? info.id.ToString("00")
-                    : "?",
-                37f,
-                unlocked ? Color.white : muted,
-                new Vector2(70f, 70f)
-            );
-
-            fallback.alignment =
-                TextAlignmentOptions.Center;
+            art.color = Color.clear;
+            TMP_Text fb = MakeText("FallbackIcon", art.transform, info.id.ToString("00"), 40f, Color.white, new Vector2(108f, 112f));
+            fb.alignment = TextAlignmentOptions.Center;
         }
 
-        // =============================
-        // æ∆¿Ãƒ‹∞˙ ±€ææ ªÁ¿Ã ±∏∫–º±
-        // =============================
+        // Ï†úÎ™© / ÌöçÎìù Ï°∞Í±¥
+        string title = hidden ? "???" : info.title;
+        string description = hidden ? "ÌöçÎìù Ï°∞Í±¥: Ïïå Ïàò ÏóÜÏùå" : info.condition;
 
-        MakeImage(
-            "Divider",
-            row.transform,
-            new Vector2(0f, 0.5f),
-            new Vector2(132f, 0f),
-            new Vector2(3f, height - 26f),
-            unlocked ? accent : muted
-        );
+        TMP_Text titleText = MakeStretchText("AchievementTitle", row.transform, title,
+            Mathf.Max(15f, titleFontSize), Color.white, 245f, 200f, 2f, 52f);
+        ApplyFont(titleText, true);
 
-        // =============================
-        // æ˜¿˚ ¿Ã∏ß∞˙ »πµÊ ¡∂∞«
-        // =============================
+        TMP_Text descText = MakeStretchText("AchievementCondition", row.transform, description,
+            Mathf.Max(12f, descriptionFontSize), DescColor, 245f, 200f, -52f, -6f);
+        ApplyFont(descText, false);
 
-        bool hideHidden =
-            info.category ==
-                AchievementCategory.Hidden &&
-            !unlocked;
-
-        string title = hideHidden
-            ? "???"
-            : info.title;
-
-        string description = hideHidden
-            ? "»πµÊ ¡∂∞«: æÀ ºˆ æ¯¿Ω"
-            : info.condition;
-
-        TMP_Text titleText = MakeStretchText(
-            "AchievementTitle",
-            row.transform,
-            title,
-            Mathf.Max(15f, titleFontSize),
-            unlocked
-                ? Color.white
-                : new Color32(228, 236, 248, 255),
-            163f,
-            120f,
-            10f,
-            49f
-        );
-
-        titleText.fontStyle = FontStyles.Bold;
-
-        MakeStretchText(
-            "AchievementCondition",
-            row.transform,
-            description,
-            Mathf.Max(12f, descriptionFontSize),
-            descriptionColor,
-            163f,
-            120f,
-            -47f,
-            -9f
-        );
-
-        // =============================
-        // ø¿∏•¬  »πµÊ / ¿·±› æ∆¿Ãƒ‹
-        // =============================
-
-        CreateStatus(
-            row.transform,
-            unlocked
-        );
+        // Ïò§Î•∏Ï™Ω Ï≤¥ÌÅ¨ / ÏûêÎ¨ºÏá†
+        Sprite status = unlocked ? unlockedStatusSprite : lockedStatusSprite;
+        Image st = MakeImage("AchievementStatus", row.transform, new Vector2(1f, 0.5f),
+            new Vector2(-95f, 0f), unlocked ? new Vector2(77f, 74f) : new Vector2(60f, 73f),
+            unlocked ? Cyan : Color.white);
+        st.sprite = status;
+        st.preserveAspect = true;
+        if (status == null)
+        {
+            st.color = Color.clear;
+            TMP_Text s = MakeText("StatusText", st.transform, unlocked ? "V" : "X", 40f,
+                unlocked ? Cyan : Color.white, new Vector2(77f, 74f));
+            s.alignment = TextAlignmentOptions.Center;
+        }
 
         generatedRows.Add(row);
     }
 
     // =====================================
-    // æ˜¿˚ »πµÊ ªÛ≈¬ ¿ÃπÃ¡ˆ
+    // ÎèÑÏö∞ÎØ∏ Ìï®Ïàò
     // =====================================
 
-    private void CreateStatus(
-        Transform parent,
-        bool unlocked)
+    private void ApplyFont(TMP_Text text, bool bold)
     {
-        Image frame = MakeImage(
-            "AchievementStatus",
-            parent,
-            new Vector2(1f, 0.5f),
-            new Vector2(-58f, 0f),
-            new Vector2(64f, 64f),
-            new Color32(3, 17, 34, 255)
-        );
-
-        ApplyOutline(
-            frame.gameObject,
-            unlocked ? accent : muted,
-            2f
-        );
-
-        Sprite statusSprite = unlocked
-            ? unlockedStatusSprite
-            : lockedStatusSprite;
-
-        // æ∆∆Æ∆¿ ¿ÃπÃ¡ˆ∞° ø¨∞·µ«æÓ ¿÷¥Ÿ∏È «•Ω√
-        if (statusSprite != null)
-        {
-            Image art = MakeImage(
-                "StatusIcon",
-                frame.transform,
-                new Vector2(0.5f, 0.5f),
-                Vector2.zero,
-                new Vector2(52f, 52f),
-                Color.white
-            );
-
-            art.sprite = statusSprite;
-            art.preserveAspect = true;
-
-            return;
-        }
-
-        // ¿ÃπÃ¡ˆ∞° æ¯¥¬ µøæ» ªÁøÎ«œ¥¬ ¿”Ω√ «•Ω√
-        if (unlocked)
-        {
-            Image shortLine = MakeImage(
-                "CheckShort",
-                frame.transform,
-                new Vector2(0.5f, 0.5f),
-                new Vector2(-10f, -4f),
-                new Vector2(19f, 7f),
-                accent
-            );
-
-            shortLine.rectTransform.localEulerAngles =
-                new Vector3(0f, 0f, -45f);
-
-            Image longLine = MakeImage(
-                "CheckLong",
-                frame.transform,
-                new Vector2(0.5f, 0.5f),
-                new Vector2(8f, 2f),
-                new Vector2(33f, 7f),
-                accent
-            );
-
-            longLine.rectTransform.localEulerAngles =
-                new Vector3(0f, 0f, 45f);
-        }
-        else
-        {
-            MakeImage(
-                "LockTop",
-                frame.transform,
-                new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 10f),
-                new Vector2(31f, 27f),
-                muted
-            );
-
-            MakeImage(
-                "LockTopHole",
-                frame.transform,
-                new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 12f),
-                new Vector2(17f, 17f),
-                new Color32(3, 17, 34, 255)
-            );
-
-            MakeImage(
-                "LockBottom",
-                frame.transform,
-                new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -11f),
-                new Vector2(43f, 29f),
-                muted
-            );
-        }
+        TMP_FontAsset f = bold && titleFont != null ? titleFont : listFont;
+        if (f != null) text.font = f;
+        text.fontStyle = FontStyles.Normal;
     }
 
-    // =====================================
-    // UI GameObject ª˝º∫
-    // =====================================
-
-    private GameObject NewUIObject(
-        string name,
-        Transform parent,
-        params System.Type[] extra)
+    private static void SetRect(RectTransform rt, Vector2 aMin, Vector2 aMax, Vector2 pivot, Vector2 pos, Vector2 size)
     {
-        System.Type[] types =
-            new System.Type[extra.Length + 2];
+        if (rt == null) return;
+        rt.anchorMin = aMin;
+        rt.anchorMax = aMax;
+        rt.pivot = pivot;
+        rt.sizeDelta = size;
+        rt.anchoredPosition = pos;
+        rt.localScale = Vector3.one;
+        rt.localRotation = Quaternion.identity;
+    }
 
+    private static void Stretch(RectTransform rt, float left, float right, float bottom, float top)
+    {
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.offsetMin = new Vector2(left, bottom);
+        rt.offsetMax = new Vector2(-right, -top);
+        rt.localScale = Vector3.one;
+    }
+
+    private GameObject NewUIObject(string name, Transform parent, params System.Type[] extra)
+    {
+        System.Type[] types = new System.Type[extra.Length + 2];
         types[0] = typeof(RectTransform);
         types[1] = typeof(CanvasRenderer);
+        for (int i = 0; i < extra.Length; i++) types[i + 2] = extra[i];
 
-        for (int i = 0; i < extra.Length; i++)
-        {
-            types[i + 2] = extra[i];
-        }
-
-        GameObject go =
-            new GameObject(name, types);
-
+        GameObject go = new GameObject(name, types);
+        go.layer = parent != null ? parent.gameObject.layer : 5;
         go.transform.SetParent(parent, false);
-
         return go;
     }
 
-    // =====================================
-    // Image ª˝º∫
-    // =====================================
-
-    private Image MakeImage(
-        string name,
-        Transform parent,
-        Vector2 anchor,
-        Vector2 offset,
-        Vector2 size,
-        Color color)
+    private Image MakeImage(string name, Transform parent, Vector2 anchor, Vector2 offset, Vector2 size, Color color)
     {
-        GameObject go = NewUIObject(
-            name,
-            parent,
-            typeof(Image)
-        );
-
-        RectTransform rt =
-            go.GetComponent<RectTransform>();
-
+        GameObject go = NewUIObject(name, parent, typeof(Image));
+        RectTransform rt = go.GetComponent<RectTransform>();
         rt.anchorMin = anchor;
         rt.anchorMax = anchor;
-
-        rt.pivot =
-            new Vector2(0.5f, 0.5f);
-
+        rt.pivot = new Vector2(0.5f, 0.5f);
         rt.anchoredPosition = offset;
         rt.sizeDelta = size;
 
         Image image = go.GetComponent<Image>();
-
         image.color = color;
         image.raycastTarget = false;
-
         return image;
     }
 
-    // =====================================
-    // TMP ≈ÿΩ∫∆Æ ª˝º∫
-    // =====================================
-
-    private TMP_Text MakeText(
-        string name,
-        Transform parent,
-        string value,
-        float fontSize,
-        Color color,
-        Vector2 size)
+    private TMP_Text MakeText(string name, Transform parent, string value, float fontSize, Color color, Vector2 size)
     {
-        GameObject go = NewUIObject(
-            name,
-            parent,
-            typeof(TextMeshProUGUI)
-        );
-
-        RectTransform rt =
-            go.GetComponent<RectTransform>();
-
-        rt.anchorMin =
-            new Vector2(0.5f, 0.5f);
-
-        rt.anchorMax =
-            new Vector2(0.5f, 0.5f);
-
-        rt.pivot =
-            new Vector2(0.5f, 0.5f);
-
+        GameObject go = NewUIObject(name, parent, typeof(TextMeshProUGUI));
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0.5f, 0.5f);
+        rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
         rt.anchoredPosition = Vector2.zero;
         rt.sizeDelta = size;
 
-        TextMeshProUGUI text =
-            go.GetComponent<TextMeshProUGUI>();
+        TextMeshProUGUI text = go.GetComponent<TextMeshProUGUI>();
+        if (listFont != null) text.font = listFont;
+        else if (progressText != null && progressText.font != null) text.font = progressText.font;
 
         text.text = value;
         text.fontSize = fontSize;
         text.color = color;
-
-        text.alignment =
-            TextAlignmentOptions.MidlineLeft;
-
+        text.alignment = TextAlignmentOptions.MidlineLeft;
         text.enableWordWrapping = false;
-
-        text.overflowMode =
-            TextOverflowModes.Ellipsis;
-
+        text.overflowMode = TextOverflowModes.Ellipsis;
         text.raycastTarget = false;
-
-        if (listFont != null)
-        {
-            text.font = listFont;
-        }
-        else if (progressText != null &&
-                 progressText.font != null)
-        {
-            text.font = progressText.font;
-        }
-
         return text;
     }
 
-    // =====================================
-    // ƒ´µÂ ≥ ∫Òø° µ˚∂Û ¥√æÓ≥™¥¬ ≈ÿΩ∫∆Æ
-    // =====================================
-
-    private TMP_Text MakeStretchText(
-        string name,
-        Transform parent,
-        string value,
-        float fontSize,
-        Color color,
-        float left,
-        float right,
-        float bottom,
-        float top)
+    private TMP_Text MakeStretchText(string name, Transform parent, string value, float fontSize, Color color,
+        float left, float right, float bottom, float top)
     {
-        TMP_Text text = MakeText(
-            name,
-            parent,
-            value,
-            fontSize,
-            color,
-            Vector2.zero
-        );
-
-        RectTransform rt =
-            text.GetComponent<RectTransform>();
-
-        rt.anchorMin =
-            new Vector2(0f, 0.5f);
-
-        rt.anchorMax =
-            new Vector2(1f, 0.5f);
-
-        rt.pivot =
-            new Vector2(0.5f, 0.5f);
-
-        rt.offsetMin =
-            new Vector2(left, bottom);
-
-        rt.offsetMax =
-            new Vector2(-right, top);
-
-        text.alignment =
-            TextAlignmentOptions.MidlineLeft;
-
+        TMP_Text text = MakeText(name, parent, value, fontSize, color, Vector2.zero);
+        RectTransform rt = text.rectTransform;
+        rt.anchorMin = new Vector2(0f, 0.5f);
+        rt.anchorMax = new Vector2(1f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.offsetMin = new Vector2(left, bottom);
+        rt.offsetMax = new Vector2(-right, top);
+        text.alignment = TextAlignmentOptions.MidlineLeft;
         return text;
-    }
-
-    // =====================================
-    // ¿”Ω√ ≥◊ø¬ ≈◊µŒ∏Æ
-    // =====================================
-
-    private void ApplyOutline(
-        GameObject go,
-        Color color,
-        float thickness)
-    {
-        Outline outline =
-            go.GetComponent<Outline>();
-
-        if (outline == null)
-        {
-            outline = go.AddComponent<Outline>();
-        }
-
-        outline.effectColor = color;
-
-        outline.effectDistance =
-            new Vector2(
-                thickness,
-                -thickness
-            );
-
-        outline.useGraphicAlpha = false;
     }
 }
