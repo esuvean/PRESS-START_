@@ -270,6 +270,11 @@ public class Chapter5Rules : MonoBehaviour
 
     private IEnumerator LeaveRoutine()
     {
+        // 에러 5번 = 처음부터 → 평소보다 훨씬 센 샷건 먼저
+        ShotgunController shotgun = Object.FindAnyObjectByType<ShotgunController>(FindObjectsInactive.Include);
+        if (shotgun != null && shotgun.gameObject.activeInHierarchy)
+            yield return shotgun.StartCoroutine(shotgun.PlayRage(SessionProgress.chapter5FailCount));
+
         // 실패 화면 (다른 화면보다 위, 클릭 막기)
         GameObject root = CreateOverlay();
 

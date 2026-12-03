@@ -1,7 +1,7 @@
-
-using UnityEngine;
+ï»¿using UnityEngine;
 using UnityEngine.UI;
 
+// ì„¤ì • í™”ë©´ì˜ ì—…ì  ë²„íŠ¼ (ì±•í„° ì”¬ ì„¤ì •)
 [RequireComponent(typeof(Button))]
 public class SettingsAchievementButton : MonoBehaviour
 {
@@ -26,59 +26,7 @@ public class SettingsAchievementButton : MonoBehaviour
 
     public void OpenAchievements()
     {
-        // ºñÈ°¼º ¿ÀºêÁ§Æ®±îÁö Æ÷ÇÔÇØ¼­ °Ë»ö
-        AchievementUI[] controllers =
-            Object.FindObjectsByType<AchievementUI>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None
-            );
-
-        AchievementUI selected = null;
-
-        // ÇöÀç Ã©ÅÍ ¾À¿¡ ÀÖ´Â ÄÁÆ®·Ñ·¯ ¿ì¼± °Ë»ö
-        foreach (AchievementUI ui in controllers)
-        {
-            if (ui == null || ui.achievementPanel == null)
-                continue;
-
-            if (ui.gameObject.scene == gameObject.scene &&
-                ui.gameObject.activeInHierarchy)
-            {
-                selected = ui;
-                break;
-            }
-        }
-
-        // ¸ø Ã£À¸¸é È°¼º »óÅÂÀÇ ´Ù¸¥ ÄÁÆ®·Ñ·¯ °Ë»ö
-        if (selected == null)
-        {
-            foreach (AchievementUI ui in controllers)
-            {
-                if (ui != null &&
-                    ui.achievementPanel != null &&
-                    ui.gameObject.activeInHierarchy)
-                {
-                    selected = ui;
-                    break;
-                }
-            }
-        }
-
-        if (selected == null)
-        {
-            Debug.LogError(
-                "[Achievement] AchievementUIController¸¦ Ã£Áö ¸øÇß½À´Ï´Ù."
-            );
-            return;
-        }
-
-        selected.Open();
-
-        Debug.Log(
-            "[Achievement] ÄÁÆ®·Ñ·¯ Ã£±â ¼º°ø: " +
-            selected.gameObject.name +
-            " / Panel Active: " +
-            selected.achievementPanel.activeInHierarchy
-        );
+        // ì”¬ì— ì—…ì  ì°½ì´ ì—†ìœ¼ë©´(ì±•í„°2~4 ë“±) ìë™ìœ¼ë¡œ ë§Œë“¤ì–´ì„œ ì—°ë‹¤
+        AchievementCornerButton.Open(transform);
     }
 }

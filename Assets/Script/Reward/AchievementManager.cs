@@ -1,4 +1,4 @@
-
+ï»¿
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -42,7 +42,7 @@ public class AchievementManager : MonoBehaviour
     }
 
     [Header("ART - Achievement Icons (ID 01-30)")]
-    [Tooltip("0¹ø Ä­Àº ¾÷Àû 01, 29¹ø Ä­Àº ¾÷Àû 30ÀÔ´Ï´Ù.")]
+    [Tooltip("0ë²ˆ ì¹¸ì€ ì—…ì  01, 29ë²ˆ ì¹¸ì€ ì—…ì  30ì…ë‹ˆë‹¤.")]
     public Sprite[] achievementIcons = new Sprite[30];
 
     [Header("ART - Locked Icon")]
@@ -81,134 +81,134 @@ public class AchievementManager : MonoBehaviour
         BuildAchievementDatabase();
 
         Debug.Log(
-            "[Achievement] ¾÷Àû ½Ã½ºÅÛ ÁØºñ ¿Ï·á: " +
-            achievements.Count + "°³"
+            "[Achievement] ì—…ì  ì‹œìŠ¤í…œ ì¤€ë¹„ ì™„ë£Œ: " +
+            achievements.Count + "ê°œ"
         );
     }
 
     // =========================================
-    // ¾÷Àû 30°³ µ¥ÀÌÅÍ
+    // ì—…ì  30ê°œ ë°ì´í„°
     // =========================================
 
     private void BuildAchievementDatabase()
     {
         achievements.Clear();
 
-        // ±âº» ¾÷Àû 6°³
-        Add(1, "¸¶¿ì½º´Â Á¤»óÀÔ´Ï´Ù",
-            "Chapter 1 ¿Ï·á", AchievementCategory.Basic);
+        // ê¸°ë³¸ ì—…ì  6ê°œ
+        Add(1, "ë§ˆìš°ìŠ¤ëŠ” ì •ìƒì…ë‹ˆë‹¤",
+            "Chapter 1 ì™„ë£Œ", AchievementCategory.Basic);
 
-        Add(2, "´«Àº Á¤»óÀÔ´Ï´Ù",
-            "Chapter 2 ¿Ï·á", AchievementCategory.Basic);
+        Add(2, "ëˆˆì€ ì •ìƒì…ë‹ˆë‹¤",
+            "Chapter 2 ì™„ë£Œ", AchievementCategory.Basic);
 
-        Add(3, "½Ã½ºÅÛÀº Á¤»óÀÔ´Ï´Ù",
-            "Chapter 3 ¿Ï·á", AchievementCategory.Basic);
+        Add(3, "ì‹œìŠ¤í…œì€ ì •ìƒì…ë‹ˆë‹¤",
+            "Chapter 3 ì™„ë£Œ", AchievementCategory.Basic);
 
-        Add(4, "´ç½ÅÀº Á¤»óÀÔ´Ï±î?",
-            "Chapter 4 ¿Ï·á", AchievementCategory.Basic);
+        Add(4, "ë‹¹ì‹ ì€ ì •ìƒì…ë‹ˆê¹Œ?",
+            "Chapter 4 ì™„ë£Œ", AchievementCategory.Basic);
 
-        Add(5, "¿À·ù´Â °è¼ÓµÈ´Ù",
-            "Chapter 5 ¿Ï·á", AchievementCategory.Basic);
+        Add(5, "ì˜¤ë¥˜ëŠ” ê³„ì†ëœë‹¤",
+            "Chapter 5 ì™„ë£Œ", AchievementCategory.Basic);
 
-        Add(6, "°ÔÀÓÀ» ½ÃÀÛÇß½À´Ï´Ù",
-            "ÃÖÁ¾ ¿£µù È®ÀÎ", AchievementCategory.Basic);
+        Add(6, "ê²Œì„ì„ ì‹œì‘í–ˆìŠµë‹ˆë‹¤",
+            "ìµœì¢… ì—”ë”© í™•ì¸", AchievementCategory.Basic);
 
-        // µµÀü ¾÷Àû 14°³
-        Add(7, "µµ¸ÁÃÄ ºÃÀÚ¾ß",
-            "20ÃÊ ÀÌ³» Ã¼Å©Æ÷ÀÎÆ® ¾øÀÌ Å¬¸®¾î",
+        // ë„ì „ ì—…ì  14ê°œ
+        Add(7, "ë„ë§ì³ ë´¤ìì•¼",
+            "20ì´ˆ ì´ë‚´, í—›í´ë¦­ ì—†ì´ í´ë¦¬ì–´",
             AchievementCategory.Challenge, 1);
 
-        Add(8, "ÀÎ°£ ÀÚ",
-            "3¶ó¿îµå ¸ğµÎ ¸ñÇ¥ Áß¾Ó ¡¾5% ÀÌ³» ¼º°ø",
+        Add(8, "ì¸ê°„ ì",
+            "3ë¼ìš´ë“œ ëª¨ë‘ ëª©í‘œ ì¤‘ì•™ Â±5% ì´ë‚´ ì„±ê³µ",
             AchievementCategory.Challenge, 2);
 
-        Add(9, "ÀÇ½ÉÀÇ ¿©Áö°¡ ¾ø±º¿ä",
-            "15ÃÊ ÀÌ³» °¡Â¥ ¹öÆ° Å¬¸¯ ¾øÀÌ Å¬¸®¾î",
+        Add(9, "ì˜ì‹¬ì˜ ì—¬ì§€ê°€ ì—†êµ°ìš”",
+            "15ì´ˆ ì´ë‚´, ê°€ì§œ ë²„íŠ¼ í´ë¦­ ì—†ì´ í´ë¦¬ì–´",
             AchievementCategory.Challenge, 4);
 
-        Add(10, "ÈÙÀº Àå½ÄÀÔ´Ï´Ù",
-            "¸¶¿ì½º ÈÙ ¾øÀÌ ½ºÅ©·Ñ¹Ù µå·¡±×·Î¸¸ Å¬¸®¾î",
+        Add(10, "íœ ì€ ì¥ì‹ì…ë‹ˆë‹¤",
+            "ë§ˆìš°ìŠ¤ íœ  ì—†ì´ ìŠ¤í¬ë¡¤ë°” ë“œë˜ê·¸ë¡œë§Œ í´ë¦¬ì–´",
             AchievementCategory.Challenge, 7);
 
-        Add(11, "Èçµé¸² ¾ø´Â ¼Õ",
-            "¼ö¶ô ¾øÀÌ Å¬¸®¾î",
+        Add(11, "í”ë“¤ë¦¼ ì—†ëŠ” ì†",
+            "ì¶”ë½ ì—†ì´ í´ë¦¬ì–´",
             AchievementCategory.Challenge, 8);
 
-        Add(12, "¼±ÅÃÀû ¼ö½Å",
-            "¿À´ä ¼ö½Å°ú Á¤´ä Áßº¹ ¾øÀÌ Å¬¸®¾î",
+        Add(12, "ì„ íƒì  ìˆ˜ì‹ ",
+            "ì˜¤ë‹µ ìˆ˜ì‹ Â·ì •ë‹µ ë†“ì¹¨ ì—†ì´ í´ë¦¬ì–´",
             AchievementCategory.Challenge, 9);
 
-        Add(13, "¹Ì´Ï¸Ö¸®½ºÆ®",
-            "ÃÖ¼Ò ºí·Ï ÀÌµ¿ È½¼ö·Î Å¬¸®¾î",
+        Add(13, "ë¯¸ë‹ˆë©€ë¦¬ìŠ¤íŠ¸",
+            "ìµœì†Œ ë¸”ë¡ ì´ë™ íšŸìˆ˜ë¡œ í´ë¦¬ì–´",
             AchievementCategory.Challenge, 11);
 
-        Add(14, "°ø ÇÏ³ª¸é ÃæºĞÇØ",
-            "°øÀ» ÇÑ ¹øµµ ÀÒÁö ¾Ê°í Å¬¸®¾î",
+        Add(14, "ê³µ í•˜ë‚˜ë©´ ì¶©ë¶„í•´",
+            "ê³µì„ í•œ ë²ˆë„ ìƒì§€ ì•Šê³  í´ë¦¬ì–´",
             AchievementCategory.Challenge, 12);
 
-        Add(15, "Àü±â±â»ç 1±Ş",
-            "Àß¸øµÈ ¿¬°á ¹× ¼öÁ¤ ¾øÀÌ È¸·Î ¿Ï¼º",
+        Add(15, "ì „ê¸°ê¸°ì‚¬ 1ê¸‰",
+            "ì˜ëª»ëœ ì—°ê²°Â·ìˆ˜ì • ì—†ì´ íšŒë¡œ ì™„ì„±",
             AchievementCategory.Challenge, 14);
 
-        Add(16, "¸¶¿ì½º¿Í Àı±³",
-            "10ÃÊ µ¿¾È ¸¶¿ì½º ÀÌµ¿ ¹× Å¬¸¯ ¾øÀÌ Å¬¸®¾î",
+        Add(16, "ë§ˆìš°ìŠ¤ì™€ ì ˆêµ",
+            "10ì´ˆ ë™ì•ˆ ë§ˆìš°ìŠ¤ ì´ë™Â·í´ë¦­ ì—†ì´ í´ë¦¬ì–´",
             AchievementCategory.Challenge, 16);
 
-        Add(17, "¹Ì·¡¸¦ º¸´Â ÀÚ",
-            "RUN ¹öÆ° Ã¹ ½ÇÇà¿¡ ¼º°ø",
+        Add(17, "ë¯¸ë˜ë¥¼ ë³´ëŠ” ì",
+            "RUN ë²„íŠ¼ ì²« ì‹¤í–‰ì— ì„±ê³µ",
             AchievementCategory.Challenge, 19);
 
-        Add(18, "°Ñ¸¸ºÎÅÍ º¸Áö ¾Ê´Â »ç¶÷",
-            "¾à°ü ³¡¿¡ µµ´ŞÇÏ±â Àü¿¡ ¼û°ÜÁø START ¹ß°ß",
+        Add(18, "ê²°ë§ë¶€í„° ë³´ì§€ ì•ŠëŠ” ì‚¬ëŒ",
+            "ì•½ê´€ ëì— ë„ë‹¬í•˜ê¸° ì „ì— ìˆ¨ê²¨ì§„ START ë°œê²¬",
             AchievementCategory.Challenge, 21);
 
-        Add(19, "±â¾ï·Â Å×½ºÆ®´Â ³¡³µ½À´Ï´Ù",
-            "ÈùÆ® ¾øÀÌ 90ÃÊ ÀÌ³» Å¬¸®¾î",
+        Add(19, "ê¸°ì–µë ¥ í…ŒìŠ¤íŠ¸ëŠ” ëë‚¬ìŠµë‹ˆë‹¤",
+            "íŒíŠ¸ ì—†ì´ 90ì´ˆ ì´ë‚´ í´ë¦¬ì–´",
             AchievementCategory.Challenge, 22);
 
-        Add(20, "ÇÑ ¹®ÀÚµµ ³õÄ¡Áö ¾Ê¾Æ",
-            "¸ñÇ¥ ¹®ÀÚ Ã¹ µîÀå¿¡ ¸ğµÎ ¼öÁıÇÏ°í ¿À´ä ¾øÀÌ Å¬¸®¾î",
+        Add(20, "í•œ ê¸€ìë„ ë†“ì¹˜ì§€ ì•Šì•„",
+            "ëª©í‘œ ë¬¸ì ì²« ë“±ì¥ì— ëª¨ë‘ ìˆ˜ì§‘, ì˜¤ë‹µ ì—†ì´ í´ë¦¬ì–´",
             AchievementCategory.Challenge, 26);
 
-        // È÷µç ¾÷Àû 10°³
-        Add(21, "±×°Å ¾Æ´Ñµ¥¿ä?",
-            "Á¶°¢À» Àß¸øµÈ ½½·Ô¿¡ 3È¸ ¹èÄ¡",
+        // íˆë“  ì—…ì  10ê°œ
+        Add(21, "ê·¸ê±° ì•„ë‹Œë°ìš”?",
+            "ì¡°ê°ì„ ì˜ëª»ëœ ìŠ¬ë¡¯ì— 3íšŒ ë°°ì¹˜",
             AchievementCategory.Hidden, 3);
 
-        Add(22, "Ã¢ Á» ±×¸¸ ¿­¾î!",
-            "ÆË¾÷ »ı¼º ÇÔÁ¤ 3È¸ ÀÛµ¿",
+        Add(22, "ì°½ ì¢€ ê·¸ë§Œ ì—´ì–´!",
+            "íŒì—… ìƒì„± í•¨ì • 3íšŒ ì‘ë™",
             AchievementCategory.Hidden, 6);
 
-        Add(23, "ºÒ·®Ç° ¼öÁı°¡",
-            "ºÒ·® ºÎÇ° 3È¸ ¼±ÅÃ",
+        Add(23, "ë¶ˆëŸ‰í’ˆ ìˆ˜ì§‘ê°€",
+            "ë¶ˆëŸ‰ ë¶€í’ˆ 3íšŒ ì„ íƒ",
             AchievementCategory.Hidden, 13);
 
-        Add(24, "ÀÛÀº ±Û¾¾´Â Àå½ÄÀÌ ¾Æ´Õ´Ï´Ù",
-            "ÀÛÀº ±Û¾¾ Áö½Ã À§¹İ 3È¸",
+        Add(24, "ì‘ì€ ê¸€ì”¨ëŠ” ì¥ì‹ì´ ì•„ë‹™ë‹ˆë‹¤",
+            "ì‘ì€ ê¸€ì”¨ ì§€ì‹œ ìœ„ë°˜ 3íšŒ",
             AchievementCategory.Hidden, 17);
 
-        Add(25, "¿¬°á È¯ÀåÀÔ´Ï´Ù",
-            "MG18 ¿¬°á °ü·Ã È÷µç ¾÷Àû",
+        Add(25, "ë©´ì ‘ íƒˆë½ì…ë‹ˆë‹¤",
+            "ë©´ì ‘ ì˜¤ë‹µ 3íšŒ",
             AchievementCategory.Hidden, 18);
 
-        Add(26, "¼º°İÀÌ ±ŞÇÏ½Ã±º¿ä",
-            "Àß¸øµÈ ¼ø¼­ÀÇ ¹®ÀÚ 3È¸ Å¬¸¯",
+        Add(26, "ì„±ê²©ì´ ê¸‰í•˜ì‹œêµ°ìš”",
+            "ì˜ëª»ëœ ìˆœì„œì˜ ë¬¸ì 3íšŒ í´ë¦­",
             AchievementCategory.Hidden, 23);
 
-        Add(27, "¼Õ°¡¶ô ¾È ¾ÆÇÁ¼¼¿ä?",
-            "Å¬¸¯ 20È¸ ¿¬Å¸",
+        Add(27, "ì†ê°€ë½ ì•ˆ ì•„í”„ì„¸ìš”?",
+            "í´ë¦­ ìˆ˜ê°€ 20íšŒ ì—°íƒ€ì‹œ",
             AchievementCategory.Hidden, 24);
 
-        Add(28, "ÆË¾÷ Áßµ¶ÀÚ",
-            "ÆË¾÷Ã¢ 1°³¶óµµ ³²±â°í ¼º°ø",
+        Add(28, "íŒì—… ì¤‘ë…ì",
+            "íŒì—…ì°½ 1ê°œë¼ë„ ë‚¨ê¸°ê³  ì„±ê³µì‹œ",
             AchievementCategory.Hidden, 25);
 
-        Add(29, "¼ÓÀ¸¼Ì±º¿ä?",
-            "Àß¸øµÈ È¸·Î·Î °¡Â¥ ¼º°ø ¿¬Ãâ È®ÀÎ",
+        Add(29, "ì†ìœ¼ì…¨êµ°ìš”?",
+            "ì˜ëª»ëœ íšŒë¡œë¡œ ê°€ì§œ ì„±ê³µ ì—°ì¶œ í™•ì¸",
             AchievementCategory.Hidden, 27);
 
-        Add(30, "¾Ç¸¶¿ÍÀÇ °è¾à",
-            "Chapter 5¿¡¼­ 3È¸ ½ÇÆĞ ÈÄ ¾Ç¸¶ ¿£µù º¯Á¾ È®ÀÎ",
+        Add(30, "ì•…ë§ˆì™€ì˜ ê³„ì•½",
+            "3íšŒ ì‹¤íŒ¨ í›„ ì•…ë§ˆ ì•„ì´ì½˜ ë³€í™˜ í™•ì¸",
             AchievementCategory.Hidden);
     }
 
@@ -231,7 +231,7 @@ public class AchievementManager : MonoBehaviour
     }
 
     // =========================================
-    // ¾÷Àû Á¤º¸ Á¶È¸
+    // ì—…ì  ì •ë³´ ì¡°íšŒ
     // =========================================
 
     public AchievementInfo GetAchievement(int id)
@@ -291,7 +291,7 @@ public class AchievementManager : MonoBehaviour
     }
 
     // =========================================
-    // ¾÷Àû È¹µæ - ÇÙ½É ÇÔ¼ö
+    // ì—…ì  íšë“ - í•µì‹¬ í•¨ìˆ˜
     // =========================================
 
     public bool Unlock(int id)
@@ -301,13 +301,13 @@ public class AchievementManager : MonoBehaviour
         if (info == null)
         {
             Debug.LogWarning(
-                "[Achievement] ¾ø´Â ¾÷Àû ID: " + id
+                "[Achievement] ì—†ëŠ” ì—…ì  ID: " + id
             );
 
             return false;
         }
 
-        // ÀÌ¹Ì È¹µæÇß´Ù¸é Áßº¹ Áö±ŞÇÏÁö ¾ÊÀ½
+        // ì´ë¯¸ íšë“í–ˆë‹¤ë©´ ì¤‘ë³µ ì§€ê¸‰í•˜ì§€ ì•ŠìŒ
         if (IsUnlocked(id))
             return false;
 
@@ -330,7 +330,7 @@ public class AchievementManager : MonoBehaviour
     }
 
     // =========================================
-    // ±âº» ¾÷Àû: Ã©ÅÍ Å¬¸®¾î
+    // ê¸°ë³¸ ì—…ì : ì±•í„° í´ë¦¬ì–´
     // =========================================
 
     public void ReportChapterClear(int chapterNumber)
@@ -347,10 +347,10 @@ public class AchievementManager : MonoBehaviour
     }
 
     // =========================================
-    // µµÀü ¾÷Àû
+    // ë„ì „ ì—…ì 
     //
-    // ½ÇÁ¦ ¹Ì´Ï°ÔÀÓ¿¡¼­ ¸ğµç Á¶°ÇÀ» °ËÁõÇÑ µÚ
-    // ÀÌ ÇÔ¼ö¸¦ È£ÃâÇØ¾ß ÇÔ
+    // ì‹¤ì œ ë¯¸ë‹ˆê²Œì„ì—ì„œ ëª¨ë“  ì¡°ê±´ì„ ê²€ì¦í•œ ë’¤
+    // ì´ í•¨ìˆ˜ë¥¼ í˜¸ì¶œí•´ì•¼ í•¨
     // =========================================
 
     public void ReportChallengeClear(
@@ -373,7 +373,7 @@ public class AchievementManager : MonoBehaviour
     }
 
     // =========================================
-    // ¹Ì´Ï°ÔÀÓ ½ÃÀÛ ½Ã ÀÓ½Ã Ä«¿îÆ® ÃÊ±âÈ­
+    // ë¯¸ë‹ˆê²Œì„ ì‹œì‘ ì‹œ ì„ì‹œ ì¹´ìš´íŠ¸ ì´ˆê¸°í™”
     // =========================================
 
     public void BeginMinigame(int minigameId)
@@ -390,7 +390,7 @@ public class AchievementManager : MonoBehaviour
     }
 
     // =========================================
-    // È÷µç ¾÷Àû Çàµ¿ È½¼ö ±â·Ï
+    // íˆë“  ì—…ì  í–‰ë™ íšŸìˆ˜ ê¸°ë¡
     // =========================================
 
     public void RecordHiddenAction(int achievementId)
@@ -419,7 +419,7 @@ public class AchievementManager : MonoBehaviour
         Debug.Log(
             "[Achievement] Hidden " +
             achievementId +
-            " ÁøÇà: " +
+            " ì§„í–‰: " +
             current + "/" + requiredCount
         );
 
@@ -446,15 +446,15 @@ public class AchievementManager : MonoBehaviour
     }
 
     // =========================================
-    // Æ¯Á¤ ÀÌº¥Æ®Çü È÷µç ¾÷Àû
+    // íŠ¹ì • ì´ë²¤íŠ¸í˜• íˆë“  ì—…ì 
     // =========================================
 
     public void ReportMinigameClear(
         int minigameId,
         bool popupRemaining = false)
     {
-        // MG18Àº ±âÈ¹¼­ ¸Ş¸ğ¿¡ µû¶ó
-        // º°µµ ¿À´ä ÆÇÁ¤ ¾øÀÌ Áö±Ş
+        // MG18ì€ ê¸°íšì„œ ë©”ëª¨ì— ë”°ë¼
+        // ë³„ë„ ì˜¤ë‹µ íŒì • ì—†ì´ ì§€ê¸‰
         if (minigameId == 18)
             Unlock(25);
 
@@ -468,7 +468,7 @@ public class AchievementManager : MonoBehaviour
     }
 
     // =========================================
-    // Chapter 5 Æ¯¼ö È÷µç ¾÷Àû
+    // Chapter 5 íŠ¹ìˆ˜ íˆë“  ì—…ì 
     // =========================================
 
     public void BeginChapter5()
@@ -481,7 +481,7 @@ public class AchievementManager : MonoBehaviour
         chapter5FailureCount++;
 
         Debug.Log(
-            "[Achievement] Chapter 5 ½ÇÆĞ: " +
+            "[Achievement] Chapter 5 ì‹¤íŒ¨: " +
             chapter5FailureCount
         );
     }

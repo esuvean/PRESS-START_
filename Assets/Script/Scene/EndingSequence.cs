@@ -185,8 +185,8 @@ public class EndingSequence : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
         root.AddComponent<GraphicRaycaster>();
 
-        if (realEnding)
-            root.AddComponent<Achievement06_FinalEndingPanel>(); // 엔딩 업적
+        // 엔딩 업적 06 - 진짜 엔딩이든 F9 로 본 엔딩이든 엔딩을 보면 획득
+        root.AddComponent<Achievement06_FinalEndingPanel>();
 
         Image black = MakeImage(root.transform, "Black", Color.black);
         Stretch(black.rectTransform);

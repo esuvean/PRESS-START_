@@ -721,6 +721,10 @@ public class Chapter5SelectController : MonoBehaviour
         musicBasePitch = 1f;
         iconTransforming = false;
         devilShown = true;
+
+        // 히든 업적 30 악마와의 계약 : 3회 실패 후 악마 아이콘으로 바뀌는 걸 확인
+        if (AchievementManager.Instance != null)
+            AchievementManager.Instance.Unlock(30);
     }
 
 

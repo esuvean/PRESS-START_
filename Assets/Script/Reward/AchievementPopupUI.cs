@@ -1,8 +1,13 @@
-using System.Collections;
+ï»¿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+
+// PRESS START - ê²Œì„ ì¤‘ ì—…ì  íšë“ ì•Œë¦¼
+// ì™¼ìª½ ì•„ë˜ êµ¬ì„ì— ì‘ê²Œ ëœ¨ê³ , ì¢…ë¥˜ë³„ ìƒ‰ + ì•½ê°„ì˜ ë…¸ì´ì¦ˆ(ì§€ì§€ì§)ê°€ ìˆë‹¤.
+//   ê¸°ë³¸ = í°ìƒ‰ / ë„ì „ = ë¯¼íŠ¸ / íˆë“  = ë¹¨ê°•
+// ëª¨ì–‘ì€ ì‹¤í–‰í•  ë•Œ ì½”ë“œê°€ ìë™ìœ¼ë¡œ ë§Œë“ ë‹¤. (ì”¬ë§ˆë‹¤ ìœ„ì¹˜ê°€ ë‹¬ë¼ë„ í•­ìƒ ê°™ì€ ëª¨ì–‘)
 
 public class AchievementPopupUI : MonoBehaviour
 {
@@ -18,7 +23,7 @@ public class AchievementPopupUI : MonoBehaviour
     public TMP_Text popupNameText;
     public TMP_Text popupDescriptionText;
 
-    [Header("ART - Popup Backgrounds")]
+    [Header("ART - Popup Backgrounds (ì•ˆ ì“°ë©´ ë¹„ì›Œë‘ê¸°)")]
     public Sprite basicPopupSprite;
     public Sprite challengePopupSprite;
     public Sprite hiddenPopupSprite;
@@ -26,24 +31,59 @@ public class AchievementPopupUI : MonoBehaviour
     [Header("ART - Optional Fallback Icon")]
     public Sprite fallbackIcon;
 
+    [Header("ART - íŠ¸ë¡œí”¼ / ì—…ì  ì•„ì´ì½˜ 01~30")]
+    public Sprite trophySprite;
+    [Tooltip("0ë²ˆ ì¹¸ = ì—…ì  01, 29ë²ˆ ì¹¸ = ì—…ì  30")]
+    public Sprite[] achievementIcons = new Sprite[30];
+
+    [Header("Font")]
+    public TMP_FontAsset regularFont;
+    public TMP_FontAsset boldFont;
+
+    [Header("ìœ„ì¹˜ / í¬ê¸° (1920x1080 ê¸°ì¤€)")]
+    [Tooltip("í™”ë©´ ì™¼ìª½ ì•„ë˜ êµ¬ì„ì—ì„œ ì–¼ë§ˆë‚˜ ë–¨ì–´ì§ˆì§€")]
+    public Vector2 screenMargin = new Vector2(24f, 24f);
+    public Vector2 popupSize = new Vector2(440f, 128f);
+    [Tooltip("ì•Œë¦¼ ì „ì²´ í¬ê¸° ë°°ìœ¨ (1 = ê¸°ë³¸, 1.1 = 10% í¬ê²Œ)")]
+    public float popupScale = 1.1f;
+
     [Header("Animation")]
     public float displaySeconds = 3f;
     public float fadeSeconds = 0.25f;
-    public float slideDistance = 55f;
+    public float slideDistance = 60f;
+
+    [Header("Noise")]
+    [Range(0f, 1f)] public float noiseAmount = 0.5f;
+
+    // ì¢…ë¥˜ë³„ ìƒ‰
+    private static readonly Color BasicColor = new Color32(236, 242, 255, 255);
+    private static readonly Color ChallengeColor = new Color32(70, 240, 205, 255);
+    private static readonly Color HiddenColor = new Color32(253, 88, 127, 255); // íˆë“  ì•„ì´ì½˜ì˜ X ìƒ‰
+    private static readonly Color FillColor = new Color32(7, 11, 26, 238);
+    private static readonly Color DescColor = new Color32(184, 196, 222, 255);
+    private static readonly Color NoisePink = new Color32(255, 60, 200, 255);
+    private static readonly Color NoiseCyan = new Color32(40, 230, 255, 255);
 
     private CanvasGroup popupGroup;
     private AchievementManager subscribedManager;
-
-    private readonly Queue<AchievementInfo> pendingPopups =
-        new Queue<AchievementInfo>();
-
+    private readonly Queue<AchievementInfo> pendingPopups = new Queue<AchievementInfo>();
     private Coroutine popupRoutine;
     private Vector2 normalPosition;
-    private Sprite originalIconSprite;
+
+    // ì§ì ‘ ë§Œë“  í™”ë©´ ìš”ì†Œ
+    private RectTransform contentRoot;
+    private readonly List<Image> accentGraphics = new List<Image>();
+    private Image iconImage;
+    private TMP_Text headerText;
+    private TMP_Text arrowText;
+    private TMP_Text titleText;
+    private TMP_Text descText;
+    private readonly List<Image> glitchBars = new List<Image>();
+    private float nextNoiseTime;
+    private Color currentAccent = Color.white;
 
     private void Awake()
     {
-        // ´Ù¸¥ ¾À¿¡¼­ Áßº¹ »ı¼ºµÇÁö ¾Êµµ·Ï Ã³¸®
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -51,40 +91,35 @@ public class AchievementPopupUI : MonoBehaviour
         }
 
         Instance = this;
-
-        // ¹İµå½Ã ÃÖ»óÀ§ Canvas ¿ÀºêÁ§Æ®¿¡ ¿¬°á
         DontDestroyOnLoad(gameObject);
 
         Canvas canvas = GetComponent<Canvas>();
-
         if (canvas != null)
         {
             canvas.overrideSorting = true;
-            canvas.sortingOrder = 500;
+            canvas.sortingOrder = 6000; // ì—”ë”© í™”ë©´(5000)ë³´ë‹¤ë„ ìœ„ì— ëœ¨ê²Œ
+        }
+
+        // 1920x1080 ê¸°ì¤€ìœ¼ë¡œ í¬ê¸° ê³„ì‚°
+        CanvasScaler scaler = GetComponent<CanvasScaler>();
+        if (scaler != null)
+        {
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
         }
 
         if (popupPanel == null)
         {
-            Debug.LogError(
-                "[AchievementPopupUI] Popup Panel ¿¬°á ÇÊ¿ä",
-                this
-            );
-
+            Debug.LogError("[AchievementPopupUI] Popup Panel ì—°ê²° í•„ìš”", this);
             return;
         }
 
+        BuildPopup();
+
         popupGroup = popupPanel.GetComponent<CanvasGroup>();
-
-        if (popupGroup == null)
-        {
-            popupGroup =
-                popupPanel.gameObject.AddComponent<CanvasGroup>();
-        }
-
-        normalPosition = popupPanel.anchoredPosition;
-
-        if (popupIcon != null)
-            originalIconSprite = popupIcon.sprite;
+        if (popupGroup == null) popupGroup = popupPanel.gameObject.AddComponent<CanvasGroup>();
 
         popupGroup.alpha = 0f;
         popupGroup.interactable = false;
@@ -95,8 +130,7 @@ public class AchievementPopupUI : MonoBehaviour
 
     private void OnEnable()
     {
-        if (Instance == this)
-            ConnectAchievementManager();
+        if (Instance == this) ConnectAchievementManager();
     }
 
     private void Start()
@@ -106,216 +140,268 @@ public class AchievementPopupUI : MonoBehaviour
 
     private void Update()
     {
-        if (Instance != this)
-            return;
+        if (Instance != this) return;
 
-        // AchievementManager°¡ ³ªÁß¿¡ »ı¼ºµÇ¾îµµ ¿¬°á
         if (subscribedManager != AchievementManager.Instance)
-        {
             ConnectAchievementManager();
-        }
+
+        if (popupPanel != null && popupPanel.gameObject.activeInHierarchy)
+            UpdateNoise();
     }
 
-    private void OnDisable()
-    {
-        DisconnectAchievementManager();
-    }
+    private void OnDisable() { DisconnectAchievementManager(); }
 
     private void OnDestroy()
     {
         DisconnectAchievementManager();
-
-        if (Instance == this)
-            Instance = null;
+        if (Instance == this) Instance = null;
     }
 
     // =====================================
-    // AchievementManager ÀÌº¥Æ® ¿¬°á
+    // AchievementManager ì´ë²¤íŠ¸ ì—°ê²°
     // =====================================
 
     private void ConnectAchievementManager()
     {
-        AchievementManager manager =
-            AchievementManager.Instance;
-
-        if (subscribedManager == manager)
-            return;
+        AchievementManager manager = AchievementManager.Instance;
+        if (subscribedManager == manager) return;
 
         DisconnectAchievementManager();
-
-        if (manager == null)
-            return;
+        if (manager == null) return;
 
         subscribedManager = manager;
-
-        subscribedManager.OnAchievementUnlocked +=
-            OnAchievementUnlocked;
-
-        Debug.Log(
-            "[AchievementPopupUI] ¾÷Àû ÀÌº¥Æ® ¿¬°á ¿Ï·á"
-        );
+        subscribedManager.OnAchievementUnlocked += OnAchievementUnlocked;
     }
 
     private void DisconnectAchievementManager()
     {
-        if (subscribedManager == null)
-            return;
-
-        subscribedManager.OnAchievementUnlocked -=
-            OnAchievementUnlocked;
-
+        if (subscribedManager == null) return;
+        subscribedManager.OnAchievementUnlocked -= OnAchievementUnlocked;
         subscribedManager = null;
     }
 
-    // =====================================
-    // ¾÷Àû È¹µæ ½Ã ÀÚµ¿ ½ÇÇà
-    // =====================================
-
-    private void OnAchievementUnlocked(
-        AchievementInfo achievement)
+    private void OnAchievementUnlocked(AchievementInfo achievement)
     {
-        if (achievement == null)
-            return;
+        if (achievement == null) return;
 
         pendingPopups.Enqueue(achievement);
 
-        // ¿©·¯ ¾÷ÀûÀ» µ¿½Ã¿¡ È¹µæÇØµµ
-        // ¾Ë¸²ÀÌ ÇÏ³ª¾¿ ¼ø¼­´ë·Î ³ªÅ¸³²
         if (popupRoutine == null && isActiveAndEnabled)
+            popupRoutine = StartCoroutine(ShowPopupQueue());
+    }
+
+    // =====================================
+    // ì•Œë¦¼ ëª¨ì–‘ ë§Œë“¤ê¸° (ì²˜ìŒ í•œ ë²ˆ)
+    // =====================================
+
+    private void BuildPopup()
+    {
+        // ì˜ˆì „ ìì‹ë“¤ì€ ìˆ¨ê¹€ (ìƒˆë¡œ ë§Œë“  ê±¸ë¡œ í‘œì‹œ)
+        foreach (Transform child in popupPanel)
+            child.gameObject.SetActive(false);
+
+        // ì™¼ìª½ ì•„ë˜ êµ¬ì„
+        popupPanel.anchorMin = Vector2.zero;
+        popupPanel.anchorMax = Vector2.zero;
+        popupPanel.pivot = Vector2.zero;
+        popupPanel.sizeDelta = popupSize;
+        popupPanel.localScale = Vector3.one * popupScale;
+        popupPanel.anchoredPosition = screenMargin;
+        normalPosition = screenMargin;
+
+        if (popupBackground != null)
         {
-            popupRoutine = StartCoroutine(
-                ShowPopupQueue()
-            );
+            popupBackground.sprite = null;
+            popupBackground.color = Color.clear;
+            popupBackground.raycastTarget = false;
+        }
+
+        float w = popupSize.x;
+        float h = popupSize.y;
+        const float headerH = 34f;
+        const float border = 3f;
+
+        contentRoot = NewRect("PopupContent", popupPanel);
+        Stretch(contentRoot);
+
+        // ë°”íƒ•
+        Image fill = NewImage("Fill", contentRoot, FillColor);
+        Stretch(fill.rectTransform, border, border, border, border);
+
+        // í…Œë‘ë¦¬ (ë„¤ ë³€)
+        AddAccent(Bar("BorderTop", contentRoot, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(-12f, border)));
+        AddAccent(Bar("BorderBottom", contentRoot, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(-12f, border)));
+        AddAccent(Bar("BorderLeft", contentRoot, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(border, -12f)));
+        AddAccent(Bar("BorderRight", contentRoot, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(border, -12f)));
+
+        // í”½ì…€ ëª¨ì„œë¦¬ (ê¹ì¸ ëŠë‚Œ)
+        Vector2[] corners = { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+        foreach (Vector2 c in corners)
+        {
+            Vector2 inward = new Vector2(c.x == 0 ? 3f : -3f, c.y == 0 ? 3f : -3f);
+            AddAccent(Bar("Corner", contentRoot, c, c, c, inward, new Vector2(border, border)));
+        }
+
+        // í—¤ë”: íŠ¸ë¡œí”¼ + ACHIEVEMENT UNLOCKED! + >>
+        Image trophy = NewImage("Trophy", contentRoot, Color.white);
+        Place(trophy.rectTransform, new Vector2(0f, 1f), new Vector2(26f, -headerH * 0.5f - 1f), new Vector2(23f, 20f));
+        trophy.sprite = trophySprite;
+        trophy.preserveAspect = true;
+        if (trophySprite == null) trophy.color = new Color32(255, 214, 40, 255);
+
+        AddAccent(Bar("HeaderSep", contentRoot, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f),
+            new Vector2(46f, -headerH * 0.5f - 1f), new Vector2(2f, 16f)));
+
+        headerText = NewText("Header", contentRoot, "ACHIEVEMENT UNLOCKED!", 17f, true);
+        PlaceStretchX(headerText.rectTransform, 56f, 44f, -headerH, 0f);
+
+        arrowText = NewText(">>", contentRoot, ">>", 17f, true);
+        PlaceStretchX(arrowText.rectTransform, w - 42f, 12f, -headerH, 0f);
+        arrowText.alignment = TextAlignmentOptions.MidlineRight;
+
+        Image headerLine = Bar("HeaderLine", contentRoot, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
+            new Vector2(0f, -headerH), new Vector2(-20f, 2f));
+        AddAccent(headerLine, 0.55f);
+
+        // ë³¸ë¬¸: ì•„ì´ì½˜ | ì œëª© / ì„¤ëª…
+        float bodyCenter = (h - headerH) * 0.5f;
+
+        iconImage = NewImage("Icon", contentRoot, Color.white);
+        Place(iconImage.rectTransform, Vector2.zero, new Vector2(50f, bodyCenter), new Vector2(64f, 66f));
+        iconImage.preserveAspect = true;
+
+        AddAccent(Bar("BodySep", contentRoot, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f),
+            new Vector2(94f, bodyCenter), new Vector2(2f, 60f)), 0.8f);
+
+        titleText = NewText("Title", contentRoot, "", 25f, true);
+        titleText.color = Color.white;
+        PlaceStretchY(titleText.rectTransform, 106f, 12f, bodyCenter + 1f, bodyCenter + 33f);
+
+        descText = NewText("Desc", contentRoot, "", 16f, false);
+        descText.color = DescColor;
+        PlaceStretchY(descText.rectTransform, 106f, 12f, bodyCenter - 29f, bodyCenter - 1f);
+
+        // ë…¸ì´ì¦ˆ ì¡°ê°ë“¤
+        for (int i = 0; i < 6; i++)
+        {
+            Image g = NewImage("Glitch" + i, contentRoot, NoisePink);
+            g.rectTransform.anchorMin = Vector2.zero;
+            g.rectTransform.anchorMax = Vector2.zero;
+            g.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            g.enabled = false;
+            glitchBars.Add(g);
         }
     }
 
     // =====================================
-    // ¾÷Àû Á¾·ùº° ÆË¾÷ µğÀÚÀÎ
+    // ì¢…ë¥˜ë³„ ë‚´ìš© / ìƒ‰
     // =====================================
 
     private void ApplyPopupContent(AchievementInfo achievement)
     {
-        Sprite backgroundSprite = null;
-
-        Color backgroundColor =
-            new Color32(16, 45, 80, 255);
-
-        Color accentColor =
-            new Color32(101, 226, 230, 255);
-
-        string categoryLabel = "BASIC";
+        Color accent = BasicColor;
 
         switch (achievement.category)
         {
-            case AchievementCategory.Basic:
-                backgroundSprite = basicPopupSprite;
-
-                backgroundColor =
-                    new Color32(16, 45, 80, 255);
-
-                accentColor =
-                    new Color32(101, 226, 230, 255);
-
-                categoryLabel = "BASIC";
-                break;
-
-            case AchievementCategory.Challenge:
-                backgroundSprite = challengePopupSprite;
-
-                backgroundColor =
-                    new Color32(15, 53, 62, 255);
-
-                accentColor =
-                    new Color32(97, 235, 188, 255);
-
-                categoryLabel = "CHALLENGE";
-                break;
-
-            case AchievementCategory.Hidden:
-                backgroundSprite = hiddenPopupSprite;
-
-                backgroundColor =
-                    new Color32(55, 24, 65, 255);
-
-                accentColor =
-                    new Color32(255, 144, 207, 255);
-
-                categoryLabel = "HIDDEN";
-                break;
+            case AchievementCategory.Challenge: accent = ChallengeColor; break;
+            case AchievementCategory.Hidden: accent = HiddenColor; break;
         }
 
-        // ÆË¾÷ ¹è°æ
-        if (popupBackground != null)
-        {
-            popupBackground.sprite = backgroundSprite;
-            popupBackground.type = Image.Type.Simple;
+        currentAccent = accent;
 
-            popupBackground.color =
-                backgroundSprite != null
-                    ? Color.white
-                    : backgroundColor;
+        foreach (Image img in accentGraphics)
+        {
+            float a = img.color.a;
+            img.color = new Color(accent.r, accent.g, accent.b, a);
         }
 
-        // ¾÷Àû ¾ÆÀÌÄÜ
-        if (popupIcon != null)
-        {
-            Sprite icon = null;
+        if (headerText != null) headerText.color = accent;
+        if (arrowText != null) arrowText.color = accent;
 
-            if (AchievementManager.Instance != null)
+        Sprite icon = GetIcon(achievement.id);
+        if (iconImage != null)
+        {
+            iconImage.sprite = icon;
+            iconImage.color = icon != null ? Color.white : accent;
+        }
+
+        if (titleText != null) titleText.text = achievement.title;
+        if (descText != null) descText.text = achievement.condition;
+
+        // ì˜ˆì „ í…ìŠ¤íŠ¸ í•„ë“œë„ ê°’ì€ ë§ì¶°ë‘  (ë‹¤ë¥¸ ìŠ¤í¬ë¦½íŠ¸ê°€ ì½ì„ ìˆ˜ ìˆìœ¼ë‹ˆ)
+        if (popupNameText != null) popupNameText.text = achievement.title;
+        if (popupDescriptionText != null) popupDescriptionText.text = achievement.condition;
+        if (popupCategoryText != null) popupCategoryText.text = achievement.category.ToString().ToUpper();
+    }
+
+    private Sprite GetIcon(int id)
+    {
+        if (achievementIcons != null && id >= 1 && id <= achievementIcons.Length && achievementIcons[id - 1] != null)
+            return achievementIcons[id - 1];
+
+        Sprite icon = AchievementManager.Instance != null ? AchievementManager.Instance.GetIcon(id) : null;
+        if (icon == null) icon = fallbackIcon;
+        return icon;
+    }
+
+    // =====================================
+    // ë…¸ì´ì¦ˆ (ì§€ì§€ì§)
+    // =====================================
+
+    private void UpdateNoise()
+    {
+        if (Time.unscaledTime < nextNoiseTime) return;
+        nextNoiseTime = Time.unscaledTime + Random.Range(0.05f, 0.16f);
+
+        float w = popupSize.x;
+        float h = popupSize.y;
+
+        foreach (Image g in glitchBars)
+        {
+            bool on = Random.value < 0.35f * noiseAmount * 2f;
+            g.enabled = on;
+            if (!on) continue;
+
+            g.color = Random.value < 0.55f ? NoisePink : NoiseCyan;
+
+            bool horizontal = Random.value < 0.8f;
+            Vector2 size = horizontal
+                ? new Vector2(Random.Range(10f, 42f), Random.Range(2f, 4f))
+                : new Vector2(Random.Range(2f, 3f), Random.Range(8f, 22f));
+
+            // í…Œë‘ë¦¬ ê·¼ì²˜ì— ë¶™ì–´ì„œ ê¹œë¹¡ì„
+            Vector2 pos;
+            int side = Random.Range(0, 4);
+            switch (side)
             {
-                icon = AchievementManager.Instance.GetIcon(
-                    achievement.id
-                );
+                case 0: pos = new Vector2(Random.Range(-14f, w + 14f), h + Random.Range(-2f, 7f)); break;
+                case 1: pos = new Vector2(Random.Range(-14f, w + 14f), Random.Range(-7f, 2f)); break;
+                case 2: pos = new Vector2(Random.Range(-14f, 4f), Random.Range(0f, h)); break;
+                default: pos = new Vector2(w + Random.Range(-4f, 14f), Random.Range(0f, h)); break;
             }
 
-            if (icon == null)
-                icon = fallbackIcon;
-
-            if (icon == null)
-                icon = originalIconSprite;
-
-            popupIcon.sprite = icon;
-            popupIcon.preserveAspect = true;
-
-            popupIcon.color =
-                icon != null
-                    ? Color.white
-                    : accentColor;
+            g.rectTransform.sizeDelta = size;
+            g.rectTransform.anchoredPosition = pos;
         }
 
-        // ÅØ½ºÆ® ¼³Á¤
-        if (popupHeaderText != null)
+        // ê°€ë” ì „ì²´ê°€ ì‚´ì§ í”ë“¤ë¦¼
+        if (contentRoot != null)
         {
-            popupHeaderText.text =
-                "ACHIEVEMENT UNLOCKED!";
-
-            popupHeaderText.color = accentColor;
+            bool jitter = Random.value < 0.18f * noiseAmount * 2f;
+            contentRoot.anchoredPosition = jitter ? new Vector2(Random.Range(-3f, 3f), 0f) : Vector2.zero;
         }
 
-        if (popupCategoryText != null)
+        // ê°€ë” í—¤ë” ê¸€ìê°€ ê¹œë¹¡ì„
+        if (headerText != null)
         {
-            popupCategoryText.text = categoryLabel;
-            popupCategoryText.color = accentColor;
-        }
-
-        if (popupNameText != null)
-        {
-            popupNameText.text = achievement.title;
-            popupNameText.color = Color.white;
-        }
-
-        if (popupDescriptionText != null)
-        {
-            popupDescriptionText.text =
-                achievement.condition;
-
-            popupDescriptionText.color =
-                new Color32(184, 208, 231, 255);
+            bool flick = Random.value < 0.12f * noiseAmount * 2f;
+            Color c = currentAccent;
+            headerText.color = flick ? new Color(c.r, c.g, c.b, 0.45f) : c;
         }
     }
 
     // =====================================
-    // ¾Ë¸² ¼ø¼­´ë·Î Ç¥½Ã
+    // ì•Œë¦¼ ìˆœì„œëŒ€ë¡œ í‘œì‹œ
     // =====================================
 
     private IEnumerator ShowPopupQueue()
@@ -328,71 +414,40 @@ public class AchievementPopupUI : MonoBehaviour
 
         while (pendingPopups.Count > 0)
         {
-            AchievementInfo achievement =
-                pendingPopups.Dequeue();
+            AchievementInfo achievement = pendingPopups.Dequeue();
 
             ApplyPopupContent(achievement);
 
             popupPanel.gameObject.SetActive(true);
+            popupPanel.SetAsLastSibling();
 
             popupGroup.alpha = 0f;
             popupGroup.blocksRaycasts = false;
             popupGroup.interactable = false;
 
-            popupPanel.anchoredPosition =
-                normalPosition +
-                new Vector2(slideDistance, 0f);
+            popupPanel.anchoredPosition = normalPosition + new Vector2(-slideDistance, 0f);
 
-            // µîÀå ¾Ö´Ï¸ŞÀÌ¼Ç
-            yield return StartCoroutine(
-                AnimatePopup(true)
-            );
-
-            // Ç¥½Ã À¯Áö
-            yield return new WaitForSecondsRealtime(
-                Mathf.Max(0.1f, displaySeconds)
-            );
-
-            // »ç¶óÁö´Â ¾Ö´Ï¸ŞÀÌ¼Ç
-            yield return StartCoroutine(
-                AnimatePopup(false)
-            );
+            yield return StartCoroutine(AnimatePopup(true));
+            yield return new WaitForSecondsRealtime(Mathf.Max(0.1f, displaySeconds));
+            yield return StartCoroutine(AnimatePopup(false));
 
             popupPanel.gameObject.SetActive(false);
 
             if (pendingPopups.Count > 0)
-            {
-                yield return new WaitForSecondsRealtime(
-                    0.15f
-                );
-            }
+                yield return new WaitForSecondsRealtime(0.15f);
         }
 
         popupRoutine = null;
     }
 
-    // =====================================
-    // ÆäÀÌµå + ½½¶óÀÌµå ¾Ö´Ï¸ŞÀÌ¼Ç
-    // =====================================
-
     private IEnumerator AnimatePopup(bool appearing)
     {
-        float duration =
-            Mathf.Max(0.01f, fadeSeconds);
-
+        float duration = Mathf.Max(0.01f, fadeSeconds);
         float elapsed = 0f;
 
-        Vector2 hiddenPosition =
-            normalPosition +
-            new Vector2(slideDistance, 0f);
-
-        Vector2 startPosition = appearing
-            ? hiddenPosition
-            : normalPosition;
-
-        Vector2 endPosition = appearing
-            ? normalPosition
-            : hiddenPosition;
+        Vector2 hiddenPosition = normalPosition + new Vector2(-slideDistance, 0f);
+        Vector2 startPosition = appearing ? hiddenPosition : normalPosition;
+        Vector2 endPosition = appearing ? normalPosition : hiddenPosition;
 
         float startAlpha = appearing ? 0f : 1f;
         float endAlpha = appearing ? 1f : 0f;
@@ -400,29 +455,11 @@ public class AchievementPopupUI : MonoBehaviour
         while (elapsed < duration)
         {
             elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float smoothT = t * t * (3f - 2f * t);
 
-            float t = Mathf.Clamp01(
-                elapsed / duration
-            );
-
-            // ºÎµå·¯¿î ÀÌµ¿
-            float smoothT =
-                t * t * (3f - 2f * t);
-
-            popupPanel.anchoredPosition =
-                Vector2.Lerp(
-                    startPosition,
-                    endPosition,
-                    smoothT
-                );
-
-            popupGroup.alpha =
-                Mathf.Lerp(
-                    startAlpha,
-                    endAlpha,
-                    smoothT
-                );
-
+            popupPanel.anchoredPosition = Vector2.Lerp(startPosition, endPosition, smoothT);
+            popupGroup.alpha = Mathf.Lerp(startAlpha, endAlpha, smoothT);
             yield return null;
         }
 
@@ -431,58 +468,128 @@ public class AchievementPopupUI : MonoBehaviour
     }
 
     // =====================================
-    // Å×½ºÆ® Àü¿ë
-    // ½ÇÁ¦ ¾÷Àû È¹µæ ±â·ÏÀº º¯°æÇÏÁö ¾ÊÀ½
+    // ë§Œë“¤ê¸° ë„ìš°ë¯¸
+    // =====================================
+
+    private void AddAccent(Image img, float alpha = 1f)
+    {
+        img.color = new Color(1f, 1f, 1f, alpha);
+        accentGraphics.Add(img);
+    }
+
+    private RectTransform NewRect(string name, Transform parent)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform));
+        go.layer = parent.gameObject.layer;
+        go.transform.SetParent(parent, false);
+        return go.GetComponent<RectTransform>();
+    }
+
+    private Image NewImage(string name, Transform parent, Color color)
+    {
+        RectTransform rt = NewRect(name, parent);
+        Image img = rt.gameObject.AddComponent<Image>();
+        img.color = color;
+        img.raycastTarget = false;
+        return img;
+    }
+
+    private Image Bar(string name, Transform parent, Vector2 aMin, Vector2 aMax, Vector2 pivot, Vector2 pos, Vector2 size)
+    {
+        Image img = NewImage(name, parent, Color.white);
+        RectTransform rt = img.rectTransform;
+        rt.anchorMin = aMin;
+        rt.anchorMax = aMax;
+        rt.pivot = pivot;
+        rt.sizeDelta = size;
+        rt.anchoredPosition = pos;
+        return img;
+    }
+
+    private TMP_Text NewText(string name, Transform parent, string value, float size, bool bold)
+    {
+        RectTransform rt = NewRect(name, parent);
+        TextMeshProUGUI t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+
+        TMP_FontAsset f = bold && boldFont != null ? boldFont : regularFont;
+        if (f == null && popupNameText != null) f = popupNameText.font;
+        if (f != null) t.font = f;
+
+        t.text = value;
+        t.fontSize = size;
+        t.color = Color.white;
+        t.alignment = TextAlignmentOptions.MidlineLeft;
+        t.enableWordWrapping = false;
+        t.overflowMode = TextOverflowModes.Ellipsis;
+        t.raycastTarget = false;
+        return t;
+    }
+
+    private static void Stretch(RectTransform rt, float l = 0f, float r = 0f, float b = 0f, float t = 0f)
+    {
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.offsetMin = new Vector2(l, b);
+        rt.offsetMax = new Vector2(-r, -t);
+    }
+
+    private static void Place(RectTransform rt, Vector2 anchor, Vector2 pos, Vector2 size)
+    {
+        rt.anchorMin = anchor;
+        rt.anchorMax = anchor;
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+    }
+
+    // ê°€ë¡œë¡œ ëŠ˜ì–´ë‚˜ëŠ” ì¤„ (ìœ„ìª½ ê¸°ì¤€: bottom/top ì€ ìœ„ì—ì„œë¶€í„°ì˜ ìŒìˆ˜ ì¢Œí‘œ)
+    private static void PlaceStretchX(RectTransform rt, float left, float right, float bottom, float top)
+    {
+        rt.anchorMin = new Vector2(0f, 1f);
+        rt.anchorMax = new Vector2(1f, 1f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.offsetMin = new Vector2(left, bottom);
+        rt.offsetMax = new Vector2(-right, top);
+    }
+
+    // ê°€ë¡œë¡œ ëŠ˜ì–´ë‚˜ëŠ” ì¤„ (ì•„ë˜ìª½ ê¸°ì¤€)
+    private static void PlaceStretchY(RectTransform rt, float left, float right, float bottom, float top)
+    {
+        rt.anchorMin = new Vector2(0f, 0f);
+        rt.anchorMax = new Vector2(1f, 0f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.offsetMin = new Vector2(left, bottom);
+        rt.offsetMax = new Vector2(-right, top);
+    }
+
+    // =====================================
+    // í…ŒìŠ¤íŠ¸ ì „ìš© (ì‹¤ì œ ì—…ì  ê¸°ë¡ì€ ë°”ë€Œì§€ ì•ŠìŒ)
     // =====================================
 
     [ContextMenu("TEST - Basic Achievement Popup")]
-    public void TestBasicPopup()
-    {
-        TestPopup(1, AchievementCategory.Basic);
-    }
+    public void TestBasicPopup() { TestPopup(1, AchievementCategory.Basic); }
 
     [ContextMenu("TEST - Challenge Achievement Popup")]
-    public void TestChallengePopup()
-    {
-        TestPopup(7, AchievementCategory.Challenge);
-    }
+    public void TestChallengePopup() { TestPopup(7, AchievementCategory.Challenge); }
 
     [ContextMenu("TEST - Hidden Achievement Popup")]
-    public void TestHiddenPopup()
-    {
-        TestPopup(29, AchievementCategory.Hidden);
-    }
+    public void TestHiddenPopup() { TestPopup(29, AchievementCategory.Hidden); }
 
-    private void TestPopup(
-        int achievementId,
-        AchievementCategory category)
+    private void TestPopup(int achievementId, AchievementCategory category)
     {
         if (!Application.isPlaying)
         {
-            Debug.LogWarning(
-                "[AchievementPopupUI] Play ¸ğµå¿¡¼­ Å×½ºÆ®ÇÏ¼¼¿ä."
-            );
-
+            Debug.LogWarning("[AchievementPopupUI] Play ëª¨ë“œì—ì„œ í…ŒìŠ¤íŠ¸í•˜ì„¸ìš”.");
             return;
         }
 
         AchievementInfo info = null;
-
         if (AchievementManager.Instance != null)
-        {
-            info = AchievementManager.Instance
-                .GetAchievement(achievementId);
-        }
+            info = AchievementManager.Instance.GetAchievement(achievementId);
 
         if (info == null)
-        {
-            info = new AchievementInfo(
-                achievementId,
-                "TEST ACHIEVEMENT",
-                "ÆË¾÷ Ç¥½Ã Å×½ºÆ®",
-                category
-            );
-        }
+            info = new AchievementInfo(achievementId, "TEST ACHIEVEMENT", "íŒì—… í‘œì‹œ í…ŒìŠ¤íŠ¸", category);
 
         OnAchievementUnlocked(info);
     }

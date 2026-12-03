@@ -50,6 +50,12 @@ public class AchievementUI : MonoBehaviour
     [Header("Optional - Category Dropdown")]
     public TMP_Dropdown categoryDropdown;
 
+    [Header("창 크기 (설정 화면 크기에 맞춤)")]
+    [Tooltip("업적 창 전체 크기 배율 (1 = 원래 크기)")]
+    public float windowScale = 1f;
+    [Tooltip("업적 창 위아래 위치 (음수 = 아래로)")]
+    public float windowOffsetY = -45f;
+
     [Header("ART - Window (다원님 폴더)")]
     public Sprite windowSprite;          // outline
     public Sprite trophyBoxSprite;       // trophy_box
@@ -61,6 +67,8 @@ public class AchievementUI : MonoBehaviour
     public Sprite scrollTrackSprite;     // scroll_box
     public Sprite scrollHandleSprite;    // scroll_bar
     public Sprite scrollArrowSprite;     // scroll_arrow
+    [Tooltip("닫기(X) 버튼 그림 (현민님 Xbutton)")]
+    public Sprite closeSprite;
 
     [Header("ART - Achievement Icons 01~30 (영우님 폴더)")]
     [Tooltip("0번 칸 = 업적 01, 29번 칸 = 업적 30")]
@@ -400,7 +408,8 @@ public class AchievementUI : MonoBehaviour
 
         windowRect = win as RectTransform;
         SetRect(windowRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-            new Vector2(0f, -45f), new Vector2(WinW, WinH));
+            new Vector2(0f, windowOffsetY), new Vector2(WinW, WinH));
+        windowRect.localScale = Vector3.one * windowScale;
 
         Image winImage = win.GetComponent<Image>();
         if (winImage != null)
@@ -414,6 +423,7 @@ public class AchievementUI : MonoBehaviour
         // 창 안쪽 어두운 바탕 (테두리 그림 뒤에 깔림)
         Image fill = MakeImage("WindowFill", achievementPanel.transform, new Vector2(0.5f, 0.5f),
             windowRect.anchoredPosition, new Vector2(WinW - 30f, WinH - 30f), WindowFill);
+        fill.rectTransform.localScale = Vector3.one * windowScale;
         fill.transform.SetSiblingIndex(win.GetSiblingIndex());
 
         // ----- 제목 > 업적 기록 < -----
@@ -436,36 +446,41 @@ public class AchievementUI : MonoBehaviour
         if (closeButton != null)
         {
             RectTransform rt = closeButton.GetComponent<RectTransform>();
-            SetRect(rt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 0f),
-                new Vector2(-60f, 24f), new Vector2(120f, 86f));
+            // 오른쪽 위 끝 닫기(X) 버튼 (현민님 Xbutton 그림)
+            SetRect(rt, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f),
+                new Vector2(50f, 32f), new Vector2(44f, 46f));
 
             Image img = closeButton.GetComponent<Image>();
-            if (img != null)
-            {
-                img.sprite = null;
-                img.color = WindowFill;
-
-                Outline line = closeButton.GetComponent<Outline>();
-                if (line == null) line = closeButton.gameObject.AddComponent<Outline>();
-                line.effectColor = Pink;
-                line.effectDistance = new Vector2(5f, -5f);
-                line.useGraphicAlpha = false;
-
-                Outline line2 = closeButton.gameObject.AddComponent<Outline>();
-                line2.effectColor = Pink;
-                line2.effectDistance = new Vector2(-5f, 5f);
-                line2.useGraphicAlpha = false;
-            }
-
             TMP_Text t = closeButton.GetComponentInChildren<TMP_Text>(true);
-            if (t != null)
+
+            if (closeSprite != null && img != null)
             {
-                Stretch(t.rectTransform, 0f, 0f, 0f, 4f);
-                t.text = "<";
-                t.fontSize = 56f;
-                t.color = Color.white;
-                t.alignment = TextAlignmentOptions.Center;
-                ApplyFont(t, true);
+                img.sprite = closeSprite;
+                img.type = Image.Type.Simple;
+                img.preserveAspect = true;
+                img.color = Pink;
+                if (t != null) t.gameObject.SetActive(false);
+
+                ColorBlock cb = closeButton.colors;
+                cb.normalColor = Color.white;
+                cb.highlightedColor = new Color(1f, 0.75f, 0.9f, 1f);
+                cb.pressedColor = new Color(0.75f, 0.6f, 0.7f, 1f);
+                cb.selectedColor = Color.white;
+                closeButton.colors = cb;
+            }
+            else
+            {
+                // 그림이 없으면 글자 X
+                if (img != null) { img.sprite = null; img.color = Color.clear; }
+                if (t != null)
+                {
+                    Stretch(t.rectTransform, 0f, 0f, 0f, 0f);
+                    t.text = "X";
+                    t.fontSize = 40f;
+                    t.color = Pink;
+                    t.alignment = TextAlignmentOptions.Center;
+                    ApplyFont(t, true);
+                }
             }
         }
 

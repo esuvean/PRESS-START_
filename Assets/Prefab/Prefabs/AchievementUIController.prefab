@@ -4072,6 +4072,9 @@ MonoBehaviour:
   latestSortButton: {fileID: 4397958713470590081}
   earnedSortButton: {fileID: 1883797041993789295}
   categoryDropdown: {fileID: 1872474289312277543}
+  closeSprite: {fileID: 21300000, guid: 55c7b5a9b509a9d4591133461be80d30, type: 3}
+  windowScale: 1
+  windowOffsetY: -45
   windowSprite: {fileID: 21300000, guid: abcc2fd28550ca34aacff57f6ecb4ef0, type: 3}
   trophyBoxSprite: {fileID: 21300000, guid: e9fae7ad88a712040ae5d3a99c131d97, type: 3}
   trophySprite: {fileID: 21300000, guid: 79403be04c169894a9e725ecbb1fda12, type: 3}

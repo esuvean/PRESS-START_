@@ -32,12 +32,24 @@ public class ShotgunController : MonoBehaviour
     public List<Sprite> shotgunFrames = new List<Sprite>();
 
     [Header("두 번 내려치기 (실패가 많이 쌓이면)")]
-    [Tooltip("이번 플레이에서 실패가 이 횟수 이상 쌓이면, 그 다음 샷건부터 두 번 내려치는 애니메이션")]
+    [Tooltip("(예전 설정, 지금은 안 씀) → 아래 '실패 횟수에 따라 애니메이션 바꾸기' 사용")]
     public int twiceAfterFailures = 15;
     [Tooltip("비워 두면 Resources/ShotgunTwice 폴더의 그림(shotgun_twice_00~17)을 자동 사용")]
     public List<Sprite> shotgunTwiceFrames = new List<Sprite>();
     [Tooltip("두 번 치기 그림에서 주먹이 키보드에 닿는 프레임 번호들 (0부터)")]
     public int[] twiceImpactFrames = { 8, 13 };
+
+    [Header("실패 횟수에 따라 애니메이션 바꾸기")]
+    [Tooltip("샷건이 이 횟수째부터는 양손 샷건 (예: 5 = 다섯 번째 실패부터)")]
+    public int twiceFromCount = 5;
+    [Tooltip("샷건이 이 횟수째에 키보드 밀기를 처음 보여주고, 그 다음부터는 세 가지 중 랜덤")]
+    public int swipeFromCount = 10;
+
+    [Header("챕터5 실패 (에러 5번으로 처음부터) 연출")]
+    [Tooltip("챕터5 샷건은 평소보다 얼마나 세게 흔들지")]
+    public float rageShakeMultiplier = 2.2f;
+    [Tooltip("챕터5 샷건 소리 크기 배율 (평소 1)")]
+    public float rageVolume = 1.6f;
 
     [Header("키보드 밀기 (F12 테스트)")]
     [Tooltip("비워 두면 Resources/KeyboardSwipe 폴더의 그림(keyboard_swipe_00~15)을 자동 사용")]
@@ -45,6 +57,11 @@ public class ShotgunController : MonoBehaviour
     [Tooltip("키보드를 밀어내는 순간 프레임 번호 (화면 흔들림)")]
     public int swipeImpactFrame = 12;
     private List<Sprite> overrideFrames;   // 이번 한 번만 다른 그림으로 재생할 때
+    private bool rageMode;                 // 챕터5 실패 연출 중
+
+    // 이번 플레이에서 샷건이 나온 횟수 (챕터가 바뀌어도 이어서 셈, 게임을 껐다 켜면 0)
+    private static int shotgunCount = 0;
+    public static int ShotgunCount => shotgunCount;
 
     // 이번 플레이 전체에서 쌓인 실패 횟수 (챕터가 바뀌어도 이어서 셈, 게임을 껐다 켜면 0)
     private static int totalFailures = 0;
@@ -221,7 +238,7 @@ public class ShotgunController : MonoBehaviour
         // 에디터 테스트용: F11 키로 두 번 치기 샷건 바로 보기
         if (Input.GetKeyDown(KeyCode.F11) && !playing)
         {
-            totalFailures = Mathf.Max(totalFailures, twiceAfterFailures);
+            overrideFrames = shotgunTwiceFrames;
             StartCoroutine(PlayShotgun());
         }
         // 에디터 테스트용: Shift+F10 키로 시간 초과 흉내 (F10만 누르면 미니게임 넘기기)
@@ -261,18 +278,31 @@ public class ShotgunController : MonoBehaviour
             saved.Add(new Saved { rect = rt, pos = rt.localPosition, scale = rt.localScale });
         }
 
-        // 실패가 많이 쌓였으면 두 번 내려치기 그림 사용
-        bool twice = totalFailures >= twiceAfterFailures &&
-                     shotgunTwiceFrames != null && shotgunTwiceFrames.Count > 0;
-        List<Sprite> frames = twice ? shotgunTwiceFrames : shotgunFrames;
-        int[] impacts = twice ? twiceImpactFrames : new[] { impactFrame };
-        bool swipe = overrideFrames != null;
-        if (swipe)
+        // 실패(샷건) 횟수에 따라 애니메이션이 점점 세짐
+        //   1 ~ 4번째 : 샷건 한 번 / 5 ~ 9번째 : 양손 샷건 / 10번째 : 키보드 밀기 / 11번째 ~ : 랜덤
+        List<Sprite> frames;
+        bool swipe;
+        if (overrideFrames != null)
         {
             frames = overrideFrames;
-            impacts = new[] { swipeImpactFrame };
             overrideFrames = null;
         }
+        else
+        {
+            shotgunCount++;
+            if (shotgunCount == swipeFromCount && keyboardSwipeFrames != null && keyboardSwipeFrames.Count > 0)
+                frames = keyboardSwipeFrames;          // 10번째: 키보드 밀기 처음 보여주기
+            else if (shotgunCount > swipeFromCount)
+                frames = RandomFrames();               // 그 다음부터는 셋 중 랜덤
+            else if (shotgunCount >= twiceFromCount && shotgunTwiceFrames != null && shotgunTwiceFrames.Count > 0)
+                frames = shotgunTwiceFrames;
+            else
+                frames = shotgunFrames;
+        }
+        swipe = frames == keyboardSwipeFrames;
+        int[] impacts = swipe ? new[] { swipeImpactFrame }
+                      : frames == shotgunTwiceFrames ? twiceImpactFrames
+                      : new[] { impactFrame };
 
         if (frameImage != null && frames.Count > 0)
             frameImage.sprite = frames[0];
@@ -294,20 +324,21 @@ public class ShotgunController : MonoBehaviour
 
             foreach (int hit in impacts)
             {
-                // 주먹을 내려치기 직전: '휙'
-                if (i == Mathf.Max(0, hit - 3) && !swipe)
+                // 주먹을 내려치기 직전 / 키보드를 밀기 직전: '휙'
+                if (i == Mathf.Max(0, hit - 3))
                     PlaySfx(whooshSound, 0.7f);
 
                 // 키보드에 닿는 순간: '쾅!'
                 if (i == hit)
                 {
-                    if (!swipe) PlaySfx(slamSound, 1f);
+                    PlaySfx(slamSound, 1f);
+                    if (rageMode) PlayRageBoom();
                     StartCoroutine(Shake());
                 }
 
                 // 키캡이 튀어서 떨어짐: '타닥 탁 탁'
-                if (i == hit + 1 && !swipe)
-                    PlaySfx(keycapsSound, 0.6f);
+                if (i == hit + 1)
+                    PlaySfx(keycapsSound, swipe ? 0.9f : 0.6f);
             }
 
             float t = 0f;
@@ -345,11 +376,73 @@ public class ShotgunController : MonoBehaviour
         playing = false;
     }
 
+    // 샷건 한 번 / 양손 샷건 / 키보드 밀기 중 랜덤 (그림이 없는 건 빼고)
+    private List<Sprite> RandomFrames()
+    {
+        List<List<Sprite>> pool = new List<List<Sprite>>();
+        if (shotgunFrames != null && shotgunFrames.Count > 0) pool.Add(shotgunFrames);
+        if (shotgunTwiceFrames != null && shotgunTwiceFrames.Count > 0) pool.Add(shotgunTwiceFrames);
+        if (keyboardSwipeFrames != null && keyboardSwipeFrames.Count > 0) pool.Add(keyboardSwipeFrames);
+        if (pool.Count == 0) return shotgunFrames;
+        return pool[Random.Range(0, pool.Count)];
+    }
+
     // 효과음 재생 (설정의 SFX 볼륨 반영)
     private void PlaySfx(AudioClip clip, float scale)
     {
         if (audioSource != null && clip != null)
-            audioSource.PlayOneShot(clip, shotgunVolume * scale * GameSfx.SfxScale);
+            audioSource.PlayOneShot(clip, shotgunVolume * scale * GameSfx.SfxScale * (rageMode ? rageVolume : 1f));
+    }
+
+    // 챕터5 전용: 낮고 묵직한 '쿵!' 을 한 겹 더 (같은 소리를 낮은 음으로)
+    private AudioSource rageSource;
+    private void PlayRageBoom()
+    {
+        if (slamSound == null) return;
+        if (rageSource == null)
+        {
+            rageSource = gameObject.AddComponent<AudioSource>();
+            rageSource.playOnAwake = false;
+            rageSource.ignoreListenerPause = true;
+        }
+        rageSource.pitch = 0.62f;
+        rageSource.PlayOneShot(slamSound, shotgunVolume * GameSfx.SfxScale * rageVolume);
+        GameSfx.StartNoise(0.45f);
+        StartCoroutine(StopNoiseLater(0.35f));
+    }
+
+    private IEnumerator StopNoiseLater(float seconds)
+    {
+        yield return new WaitForSecondsRealtime(seconds);
+        GameSfx.StopNoise();
+    }
+
+    /// <summary>
+    /// 챕터5에서 에러 5번으로 처음부터 돌아갈 때 쓰는 더 센 샷건.
+    /// 소리가 더 크고 낮은 '쿵'이 겹치고, 화면이 더 크게 흔들린다.
+    /// 챕터5 실패 횟수가 늘수록 양손 샷건 → 키보드 밀기로 바뀐다.
+    /// </summary>
+    public IEnumerator PlayRage(int chapter5Fails)
+    {
+        if (playing) yield break;
+
+        if (chapter5Fails >= 3 && keyboardSwipeFrames != null && keyboardSwipeFrames.Count > 0)
+            overrideFrames = keyboardSwipeFrames;
+        else if (shotgunTwiceFrames != null && shotgunTwiceFrames.Count > 0)
+            overrideFrames = shotgunTwiceFrames;
+
+        float oldShake = shakeStrength;
+        float oldDuration = shakeDuration;
+        shakeStrength = oldShake * rageShakeMultiplier;
+        shakeDuration = oldDuration * 1.6f;
+        rageMode = true;
+
+        yield return StartCoroutine(PlayShotgun());
+
+        rageMode = false;
+        overrideFrames = null;
+        shakeStrength = oldShake;
+        shakeDuration = oldDuration;
     }
 
     // u = 0 : 책상 전체가 보이는 상태 / u = 1 : 모니터 화면이 전체 화면을 꽉 채운 상태
