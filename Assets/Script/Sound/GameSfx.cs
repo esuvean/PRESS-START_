@@ -26,7 +26,7 @@ public class GameSfx : MonoBehaviour
     // ==============================
     private const float ClickVolume  = 0.15f;  // 딸깍 (신경 안 쓰이게 아주 작게)
     private const float ButtonVolume = 0.5f;   // 메뉴 버튼
-    private const float StartVolume  = 0.7f;   // 게임 시작 버튼
+    private const float StartVolume  = 0.35f;  // 게임 시작 버튼 '띠로링~' (너무 크다는 의견으로 0.7 → 0.35)
     private const float TypingVolume = 0.5f;   // 타이핑
 
     private static GameSfx instance;
@@ -117,6 +117,12 @@ public class GameSfx : MonoBehaviour
     /// <summary>글자 하나 찍힐 때 타이핑 소리 (띄어쓰기·줄바꿈은 소리 안 남)</summary>
     public static void PlayTyping(char letter)
     {
+        PlayTyping(letter, 1f);
+    }
+
+    /// <summary>타이핑 소리 (volumeScale: 1 = 기본 크기, 0.5 = 절반)</summary>
+    public static void PlayTyping(char letter, float volumeScale)
+    {
         if (instance == null || char.IsWhiteSpace(letter)) return;
         if (instance.typingClips.Count == 0) return;
 
@@ -127,7 +133,7 @@ public class GameSfx : MonoBehaviour
         instance.lastTypingIndex = idx;
 
         instance.PlayOne(instance.typingClips[idx],
-            TypingVolume * Random.Range(0.7f, 1f),
+            TypingVolume * volumeScale * Random.Range(0.7f, 1f),
             Random.Range(0.94f, 1.06f));
     }
 

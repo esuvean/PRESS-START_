@@ -199,6 +199,9 @@ public class AchievementUI : MonoBehaviour
         BuildLayout();
         FitPanelToCanvas();
 
+        // 초반 모니터 장면이면 전체 화면이 아니라 모니터 화면 크기로
+        MonitorViewController.ShowInMonitor(achievementPanel.GetComponent<RectTransform>());
+
         currentSort = SortMode.Default;
         SetFilter(ListFilter.All);
 

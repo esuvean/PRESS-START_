@@ -31,6 +31,12 @@ public class StartMenuController : MonoBehaviour
     public float titleTypingSpeed = 0.08f;
     public float typingSpeed = 0.05f;
 
+    [Header("초반 연출 소리 크기 (배경음악은 따로)")]
+    [Tooltip("초반 지지직 노이즈 소리 크기 (예전 0.55)")]
+    [Range(0f, 1f)] public float introNoiseVolume = 0.25f;
+    [Tooltip("초반 타이핑 소리 크기 배율 (1 = 예전 크기)")]
+    [Range(0f, 1f)] public float introTypingVolume = 0.5f;
+
     [Header("CRT 노이즈 시간")]
     public float firstNoiseDuration = 3f;
     public float secondNoiseBeforeText = 0.5f;
@@ -434,7 +440,7 @@ public class StartMenuController : MonoBehaviour
 
     private void TurnNoiseOn()
     {
-        GameSfx.StartNoise(0.55f);
+        GameSfx.StartNoise(introNoiseVolume);
 
         if (crtFilter == null)
             return;
@@ -487,7 +493,7 @@ public class StartMenuController : MonoBehaviour
         {
             target.text += letter;
 
-            GameSfx.PlayTyping(letter);
+            GameSfx.PlayTyping(letter, introTypingVolume);
 
             yield return new WaitForSeconds(
                 speed * Random.Range(0.6f, 1.4f)
@@ -505,7 +511,7 @@ public class StartMenuController : MonoBehaviour
         {
             target.text += letter;
 
-            GameSfx.PlayTyping(letter);
+            GameSfx.PlayTyping(letter, introTypingVolume);
 
             yield return new WaitForSeconds(
                 speed * Random.Range(0.6f, 1.4f)

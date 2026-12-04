@@ -18,7 +18,9 @@ using CRTFilter;
 ///
 /// - 챕터1~5를 다 깨면 ChapterManager 가 EndingSequence.Play(true) 를 불러서 자동으로 나옴
 /// - F9 : 어느 씬에서든 바로 엔딩 보기 (테스트용, 업적은 안 열림)
-/// - 사운드는 아직 없음 (배경음악만 끔)
+/// - 사운드: 노이즈 지지직 / 글자 타이핑 / 모니터 꺼짐 / 샷건 2번 / 키보드 날리기 / 얼굴 웅- / 유리 깨짐 / 연기 지직
+///   → 그림 프레임 번호에 맞춰서 나옴 (아래 "엔딩 사운드" 칸의 숫자만 바꾸면 타이밍 조절 가능)
+///   → 소리 파일: Resources/Sounds/ending_*.wav (기존 샷건·키캡·스파크·노이즈 소리를 섞어서 만듦)
 /// </summary>
 public class EndingSequence : MonoBehaviour
 {
@@ -44,6 +46,17 @@ public class EndingSequence : MonoBehaviour
     public static int FaceFirstFrame = 37;
     public static int FaceLastFrame = 55;
     public static float FaceSpeedUp = 3f;
+
+    // =========================================
+    // 엔딩 사운드 — 영우님 그림(monitor_break_??) 몇 번째 장에서 어떤 소리가 날지
+    // =========================================
+    public static int SfxCrtOffFrame = 1;              // 모니터 꺼짐 '퓨웅'
+    public static int[] SfxSlamFrames = { 17, 22 };    // 주먹으로 키보드 '쾅!' (2번)
+    public static int SfxKeyboardFlyFrame = 31;        // 키보드 옆으로 날려서 떨어짐 '와르르'
+    public static int SfxFaceFrame = 37;               // 꺼진 화면에 얼굴 비침 '웅-'
+    public static int SfxGlassFrame = 60;              // 모니터 화면 주먹으로 깨기 '와장창'
+    public static int SfxPullOutFrame = 65;            // 주먹 빼낼 때 '파직'
+    public static float EndingSfxVolume = 1f;          // 엔딩 소리 전체 크기
 
     // 영우님 그림(1920x1080)에서 모니터 화면 영역 (왼쪽 위 기준 픽셀)
     private const float HoleLeft = 488f, HoleRight = 1435f, HoleTop = 95f, HoleBottom = 705f;
@@ -222,7 +235,8 @@ public class EndingSequence : MonoBehaviour
         yield return Append(text, "START 명령이 정상적으로 인식되었습니다.", 0.05f);
         yield return Wait(0.8f);
         yield return Append(text, "\n\n게임을 시작합니다.", 0.08f);
-        yield return Wait(1.4f);
+        // 게임 시작 연출: 띠로링~ + 화면 번쩍 + 로딩바 (99%에서 멈춤)
+        yield return GameStartFx(root.transform, text);
         text.text = "";
 
         // 3. 노이즈
@@ -235,6 +249,7 @@ public class EndingSequence : MonoBehaviour
         yield return Type(text, "...", 0.35f);
         yield return Wait(0.6f);
         yield return Type(text, "이미 게임을 진행하셨습니다.", 0.08f);
+        // 허탈한 느낌을 위해 아무 연출 없이 조용히
         yield return Wait(1.2f);
         yield return Append(text, "\n\n<size=70%><color=#9AA0A6>더 이상 시작할 게임이 없습니다.</color></size>", 0.06f);
         yield return Wait(1.8f);
@@ -263,6 +278,7 @@ public class EndingSequence : MonoBehaviour
             art.enabled = true;
             ApplyZoom(artRT, holeCenter, targetZoom, 1f);
             yield return Wait(0.3f);
+            PlayEndingSfx("shotgun_whoosh", 0.35f); // 줌아웃 '휘익'
 
             float t = 0f;
             const float zoomTime = 1.6f;
@@ -282,12 +298,14 @@ public class EndingSequence : MonoBehaviour
             for (int i = 1; i < frames.Length; i++)
             {
                 art.sprite = frames[i];
+                PlayFrameSfx(i);
                 // 모니터에 얼굴이 비치고 빨개지는 구간은 빨리 지나가게
                 bool face = i >= FaceFirstFrame && i <= FaceLastFrame;
                 yield return Wait(face ? frameTime / FaceSpeedUp : frameTime);
             }
 
             // 7. 부서진 모니터 구멍에서 연기가 피어오름 (여운)
+            PlayEndingSfx("ending_smoke_crackle", 0.7f); // 지직… 쉬이익
             yield return Smoke(artRT, new Vector2((HoleLeft + HoleRight) * 0.5f - ArtW * 0.5f,
                                                   ArtH * 0.5f - (HoleTop + HoleBottom) * 0.5f));
         }
@@ -302,6 +320,109 @@ public class EndingSequence : MonoBehaviour
 #else
         Application.Quit();
 #endif
+    }
+
+    // =========================================
+    // "게임을 시작합니다." 연출
+    //   띠로링~ + 화면이 하얗게 번쩍 + 글자가 톡 커졌다 돌아옴
+    //   → 아래에 로딩바가 차오르다가 99%에서 멈춤 (→ 노이즈로 이어짐)
+    // =========================================
+    // 로딩바 글자: 찬 칸은 밝은 초록 ■, 빈 칸은 어두운 ■
+    private static string LoadingBar(int filled, int blocks, int percent)
+    {
+        return "LOADING  " + new string('■', filled) +
+               "<color=#2A4A38>" + new string('■', blocks - filled) + "</color>  " + percent + "%";
+    }
+
+    private IEnumerator GameStartFx(Transform root, TextMeshProUGUI text)
+    {
+        GameSfx.PlayGameStart();
+
+        // 하얀 번쩍
+        Image flash = MakeImage(root, "StartFlash", new Color(1f, 1f, 1f, 0.75f));
+        Stretch(flash.rectTransform);
+        flash.raycastTarget = false;
+
+        float t = 0f;
+        while (t < 0.35f)
+        {
+            t += Time.unscaledDeltaTime;
+            float u = Mathf.Clamp01(t / 0.35f);
+            flash.color = new Color(1f, 1f, 1f, 0.75f * (1f - u));
+            // 글자 톡 (1.12배 → 1배)
+            text.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.12f, 1f, u);
+            yield return null;
+        }
+        Destroy(flash.gameObject);
+        text.rectTransform.localScale = Vector3.one;
+
+        yield return Wait(0.3f);
+
+        // 로딩바
+        TextMeshProUGUI bar = MakeText(root);
+        bar.rectTransform.anchoredPosition = new Vector2(0f, -330f); // 글자와 간격 넉넉하게
+        bar.fontSize = 28f;
+        bar.color = new Color(0.6f, 1f, 0.75f); // 초록빛 터미널 느낌
+
+        const int blocks = 20;
+        int shown = -1;
+        t = 0f;
+        const float fillTime = 1.3f;
+        while (t < 1f)
+        {
+            t += Time.unscaledDeltaTime / fillTime;
+            // 처음엔 빠르게, 끝으로 갈수록 느려짐 → 99% 에서 멈춤
+            float p = Mathf.Min(0.99f, 1f - Mathf.Pow(1f - Mathf.Clamp01(t), 2.2f));
+            int percent = Mathf.FloorToInt(p * 100f);
+            int filled = Mathf.FloorToInt(p * blocks);
+            if (filled != shown)
+            {
+                shown = filled;
+                GameSfx.PlayTyping('#', 0.5f); // 칸이 찰 때 작은 '틱'
+            }
+            bar.text = LoadingBar(filled, blocks, percent);
+            yield return null;
+        }
+
+        // 99%에서 멈춘 채로 깜빡깜빡
+        string stuck = LoadingBar(blocks - 1, blocks, 99);
+        for (int i = 0; i < 4; i++)
+        {
+            bar.text = stuck;
+            yield return Wait(0.28f);
+            bar.text = "";
+            yield return Wait(0.14f);
+        }
+        bar.text = stuck;
+        yield return Wait(0.35f);
+        Destroy(bar.gameObject);
+    }
+
+    // =========================================
+    // 엔딩 사운드
+    // =========================================
+    private static void PlayEndingSfx(string name, float volume, float pitchJitter = 0f)
+    {
+        GameSfx.Play(name, volume * EndingSfxVolume, pitchJitter);
+    }
+
+    // 그림 i 번째 장이 나올 때 맞는 소리 재생
+    private static void PlayFrameSfx(int i)
+    {
+        if (i == SfxCrtOffFrame) PlayEndingSfx("ending_crt_off", 0.8f);
+
+        foreach (int hit in SfxSlamFrames)
+        {
+            if (i == hit - 3) PlayEndingSfx("shotgun_whoosh", 0.6f, 0.05f);   // 주먹 들어올림 '휙'
+            if (i == hit)     PlayEndingSfx("shotgun_slam", 1f, 0.04f);       // '쾅!'
+            if (i == hit + 1) PlayEndingSfx("shotgun_keycaps", 0.7f, 0.06f);  // 키캡 '타닥탁'
+        }
+
+        if (i == SfxKeyboardFlyFrame) PlayEndingSfx("ending_keyboard_crash", 0.9f);
+        if (i == SfxFaceFrame)        PlayEndingSfx("ending_face_drone", 0.6f);
+        if (i == SfxGlassFrame - 3)   PlayEndingSfx("shotgun_whoosh", 0.7f, 0.03f);  // 주먹 날아옴
+        if (i == SfxGlassFrame)       PlayEndingSfx("ending_glass_break", 1f);
+        if (i == SfxPullOutFrame)     PlayEndingSfx("spark", 0.5f, 0.08f);
     }
 
     // u = 1 : 모니터 화면이 전체 화면을 꽉 채움 / u = 0 : 책상 전체가 보임
@@ -468,6 +589,7 @@ public class EndingSequence : MonoBehaviour
             }
             target.text += message[i];
             if (message[i] == '\n' || message[i] == ' ') continue;
+            GameSfx.PlayTyping(message[i]); // 초반 연출이랑 같은 타자 소리
             yield return new WaitForSecondsRealtime(speed * Random.Range(0.6f, 1.4f));
         }
     }
@@ -493,6 +615,7 @@ public class EndingSequence : MonoBehaviour
     private void NoiseOn()
     {
         noiseOn = true;
+        GameSfx.StartNoise(0.5f * EndingSfxVolume); // 지지직 소리
 
         if (introNoisePanel == null)
         {
@@ -536,6 +659,7 @@ public class EndingSequence : MonoBehaviour
     private void NoiseOff()
     {
         noiseOn = false;
+        GameSfx.StopNoise();
         if (noiseImage != null) noiseImage.enabled = false;
         foreach (CRTRendererFeature crt in crtFilters)
             if (crt != null) crt.SetActive(false);

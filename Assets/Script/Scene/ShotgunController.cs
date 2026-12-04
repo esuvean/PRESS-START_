@@ -51,11 +51,19 @@ public class ShotgunController : MonoBehaviour
     [Tooltip("챕터5 샷건 소리 크기 배율 (평소 1)")]
     public float rageVolume = 1.6f;
 
-    [Header("키보드 밀기 (F12 테스트)")]
+    [Header("키보드 밀기 (F4 테스트)")]
     [Tooltip("비워 두면 Resources/KeyboardSwipe 폴더의 그림(keyboard_swipe_00~15)을 자동 사용")]
     public List<Sprite> keyboardSwipeFrames = new List<Sprite>();
-    [Tooltip("키보드를 밀어내는 순간 프레임 번호 (화면 흔들림)")]
+    [Tooltip("(예전 설정, 지금은 안 씀) → 아래 '스으윽' / '쿵' 프레임 사용")]
     public int swipeImpactFrame = 12;
+    [Tooltip("키보드를 잡고 '스으윽' 미는 소리가 시작되는 프레임 (0부터)")]
+    public int swipeSlideFrame = 11;
+    [Tooltip("키보드가 책상 밖으로 떨어져 '쿵!' 하는 프레임 (0부터, 화면 흔들림)")]
+    public int swipeDropFrame = 14;
+    [Tooltip("비워 두면 Resources/Sounds/keyboard_slide 자동 사용")]
+    public AudioClip swipeSlideSound;
+    [Tooltip("비워 두면 Resources/Sounds/keyboard_drop 자동 사용")]
+    public AudioClip swipeDropSound;
     private List<Sprite> overrideFrames;   // 이번 한 번만 다른 그림으로 재생할 때
     private bool rageMode;                 // 챕터5 실패 연출 중
 
@@ -119,6 +127,8 @@ public class ShotgunController : MonoBehaviour
         if (slamSound == null) slamSound = Resources.Load<AudioClip>("Sounds/shotgun_slam");
         if (whooshSound == null) whooshSound = Resources.Load<AudioClip>("Sounds/shotgun_whoosh");
         if (keycapsSound == null) keycapsSound = Resources.Load<AudioClip>("Sounds/shotgun_keycaps");
+        if (swipeSlideSound == null) swipeSlideSound = Resources.Load<AudioClip>("Sounds/keyboard_slide");
+        if (swipeDropSound == null) swipeDropSound = Resources.Load<AudioClip>("Sounds/keyboard_drop");
 
         // 두 번 치기 그림 (Inspector에서 안 넣었으면 Resources/ShotgunTwice 에서 이름 순서대로)
         if (shotgunTwiceFrames == null || shotgunTwiceFrames.Count == 0)
@@ -229,17 +239,24 @@ public class ShotgunController : MonoBehaviour
     // 테스트 키 (빌드에서도 동작)
     private void Update()
     {
-        // F12 : 키보드 밀어내기 애니메이션 (영우님 keyboard swipe)
-        if (Input.GetKeyDown(KeyCode.F12) && !playing && keyboardSwipeFrames.Count > 0)
+        // F2 : 샷건 한 번 / F3 : 양손 샷건(두 번) / F4 : 키보드 밀기  (실패 횟수는 안 셈)
+        if (!playing)
         {
-            overrideFrames = keyboardSwipeFrames;
-            StartCoroutine(PlayShotgun());
-        }
-        // 에디터 테스트용: F11 키로 두 번 치기 샷건 바로 보기
-        if (Input.GetKeyDown(KeyCode.F11) && !playing)
-        {
-            overrideFrames = shotgunTwiceFrames;
-            StartCoroutine(PlayShotgun());
+            if (Input.GetKeyDown(KeyCode.F2) && shotgunFrames.Count > 0)
+            {
+                overrideFrames = shotgunFrames;
+                StartCoroutine(PlayShotgun());
+            }
+            else if (Input.GetKeyDown(KeyCode.F3) && shotgunTwiceFrames.Count > 0)
+            {
+                overrideFrames = shotgunTwiceFrames;
+                StartCoroutine(PlayShotgun());
+            }
+            else if (Input.GetKeyDown(KeyCode.F4) && keyboardSwipeFrames.Count > 0)
+            {
+                overrideFrames = keyboardSwipeFrames;
+                StartCoroutine(PlayShotgun());
+            }
         }
         // 에디터 테스트용: Shift+F10 키로 시간 초과 흉내 (F10만 누르면 미니게임 넘기기)
         if (Input.GetKeyDown(KeyCode.F10) && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) && !playing && (failPanel == null || !failPanel.IsShowing))
@@ -322,6 +339,19 @@ public class ShotgunController : MonoBehaviour
         {
             if (frameImage != null) frameImage.sprite = frames[i];
 
+            // 키보드 밀기: '스으윽' 밀고 → 책상 밖으로 떨어져서 '쿵!'
+            if (swipe)
+            {
+                if (i == swipeSlideFrame)
+                    PlaySfx(swipeSlideSound, 0.9f);
+                if (i == swipeDropFrame)
+                {
+                    PlaySfx(swipeDropSound, 1f);
+                    if (rageMode) PlayRageBoom();
+                    StartCoroutine(Shake());
+                }
+            }
+            else
             foreach (int hit in impacts)
             {
                 // 주먹을 내려치기 직전 / 키보드를 밀기 직전: '휙'

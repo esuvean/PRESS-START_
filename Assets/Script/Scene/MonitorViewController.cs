@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// 기존 게임 화면(패널)의 부모를 바꾸지 않고,
@@ -59,6 +60,30 @@ public class MonitorViewController : MonoBehaviour
     private bool monitorMode = false;
     private bool zooming = false;
 
+    // =========================================
+    // 모니터 장면에서 설정 / 업적 창도 모니터 화면 안에 띄우기
+    // =========================================
+    private static MonitorViewController current;
+
+    /// <summary>지금 초반 모니터 장면(책상+모니터가 보이는 상태)인지</summary>
+    public static bool IsMonitorMode => current != null && current.monitorMode;
+
+    // screenPanels 말고, 나중에 열리는 창(업적 창 등)도 모니터 안에 맞춤
+    private readonly List<RectTransform> extraPanels = new List<RectTransform>();
+    private GraphicRaycaster frameRaycaster;
+
+    /// <summary>
+    /// 모니터 장면이면 이 창을 모니터 화면 크기로 맞춰서 보여 줌 (전체 화면 X).
+    /// 모니터 장면이 아니면 아무것도 안 함.
+    /// </summary>
+    public static void ShowInMonitor(RectTransform panel)
+    {
+        if (!IsMonitorMode || panel == null) return;
+        if (!current.extraPanels.Contains(panel))
+            current.extraPanels.Add(panel);
+        current.FitExtraPanels();
+    }
+
     private void Awake()
     {
         // 패널들의 원래 위치/크기 저장
@@ -109,9 +134,22 @@ public class MonitorViewController : MonoBehaviour
         }
 
         if (monitorFrameCanvas != null)
+        {
             monitorFrameCanvas.SetActive(true);
 
+            // 모니터 그림이 뒤에 있는 버튼(설정 / 업적 / START) 클릭을 막지 않도록
+            // (첫 번째 버튼 = 인트로 건너뛰기는 StartMenuController가 따로 클릭을 확인함)
+            frameRaycaster = monitorFrameCanvas.GetComponent<GraphicRaycaster>();
+            if (frameRaycaster != null) frameRaycaster.enabled = false;
+        }
+
+        current = this;
         monitorMode = true;
+    }
+
+    private void OnDestroy()
+    {
+        if (current == this) current = null;
     }
 
     // 매 프레임 모니터 구멍 위치에 맞춰 패널을 배치
@@ -120,6 +158,58 @@ public class MonitorViewController : MonoBehaviour
     {
         if (!monitorMode) return;
         FitPanelsToHole();
+        FitExtraPanels();
+    }
+
+    // 업적 창처럼 나중에 열린 창을 모니터 구멍 크기로 (비율은 다른 화면과 똑같이 늘림)
+    private void FitExtraPanels()
+    {
+        if (monitorHole == null) return;
+
+        Canvas frameCanvas = monitorHole.GetComponentInParent<Canvas>();
+        Camera frameCam = (frameCanvas != null &&
+                           frameCanvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay)
+            ? frameCanvas.rootCanvas.worldCamera
+            : null;
+
+        Vector3[] corners = new Vector3[4];
+        monitorHole.GetWorldCorners(corners);
+        Vector2 screenMin = RectTransformUtility.WorldToScreenPoint(frameCam, corners[0]);
+        Vector2 screenMax = RectTransformUtility.WorldToScreenPoint(frameCam, corners[2]);
+
+        for (int i = extraPanels.Count - 1; i >= 0; i--)
+        {
+            RectTransform rt = extraPanels[i];
+            if (rt == null) { extraPanels.RemoveAt(i); continue; }
+            if (!rt.gameObject.activeInHierarchy) continue;
+
+            RectTransform parent = rt.parent as RectTransform;
+            if (parent == null) continue;
+
+            Canvas c = rt.GetComponentInParent<Canvas>();
+            Camera cam = (c != null && c.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay)
+                ? c.rootCanvas.worldCamera
+                : null;
+
+            Vector2 localMin, localMax;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screenMin, cam, out localMin);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screenMax, cam, out localMax);
+
+            Vector2 holeSize = localMax - localMin;
+            Vector2 holeCenter = (localMin + localMax) * 0.5f;
+            Vector2 size = rt.rect.size;
+            if (size.x <= 0f || size.y <= 0f) continue;
+
+            float sx = holeSize.x / size.x;
+            float sy = holeSize.y / size.y;
+            if (fitMode == FitMode.FitInside) sx = sy = Mathf.Min(sx, sy);
+            else if (fitMode == FitMode.Fill) sx = sy = Mathf.Max(sx, sy);
+
+            // 가운데(피벗)가 구멍 가운데에 오도록
+            Vector2 pivotOffset = new Vector2((rt.pivot.x - 0.5f) * size.x * sx, (rt.pivot.y - 0.5f) * size.y * sy);
+            rt.localScale = new Vector3(sx, sy, 1f);
+            rt.localPosition = new Vector3(holeCenter.x + pivotOffset.x, holeCenter.y + pivotOffset.y, rt.localPosition.z);
+        }
     }
 
     private void FitPanelsToHole()
@@ -233,6 +323,18 @@ public class MonitorViewController : MonoBehaviour
     private void ExitMonitorMode()
     {
         monitorMode = false;
+
+        // 모니터 안에 맞췄던 업적 창 등은 다시 전체 화면 크기로
+        foreach (RectTransform rt in extraPanels)
+        {
+            if (rt == null) continue;
+            rt.localScale = Vector3.one;
+            Canvas c = rt.GetComponentInParent<Canvas>(true);
+            if (c != null) rt.position = c.rootCanvas.transform.position;
+        }
+        extraPanels.Clear();
+
+        if (frameRaycaster != null) frameRaycaster.enabled = true;
 
         foreach (SavedRect s in saved)
         {
