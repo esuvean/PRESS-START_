@@ -13,9 +13,9 @@ using UnityEngine.UI;
 public static class ChapterFxBootstrap
 {
     // 자체 시간 규칙이 있는 미니게임
+    // (사다리 Minigame19는 뺌 → 시간 끝나면 다른 게임처럼 TIME OVER 실패 화면이 뜸)
     private static readonly string[] OwnTimeRuleGames =
     {
-        "Minigame19_StartLadder",
         "Minigame20_FinalCircuit"
     };
 

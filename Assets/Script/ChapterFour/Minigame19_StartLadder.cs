@@ -115,6 +115,9 @@ public class Minigame19_StartLadder : MinigameBase
 
         base.StartMinigame();
 
+        // 화면에 보이는 남은 시간과 실제 제한 시간을 똑같이 맞춤
+        currentTimer = autoHelpTime;
+
         if (ladderArea == null || connectorTray == null)
         {
             Debug.LogError("LadderArea 또는 ConnectorTray가 연결되지 않았습니다.");
@@ -170,10 +173,13 @@ public class Minigame19_StartLadder : MinigameBase
         UpdateTimerText();
         UpdateStepGuide();
 
-        if (!autoHelpUsed && elapsedTime >= autoHelpTime && !isAnimating)
+        // 시간이 다 되면 정답을 알려주지 않고 실패 처리
+        // (다른 미니게임처럼 TIME OVER 실패 화면이 뜨게 기본 타이머를 0으로 만듦)
+        if (!autoHelpUsed && elapsedTime >= autoHelpTime)
         {
             autoHelpUsed = true;
-            AutoPlaceOneConnector();
+            elapsedTime = autoHelpTime;
+            currentTimer = 0f;
         }
     }
 

@@ -122,7 +122,8 @@ public static class AchievementCornerButton
 
         btn.onClick.AddListener(() =>
         {
-            if (back != null) back.onClick.Invoke();
+            // BACK을 못 누르게 막아둔 상태(interactable 꺼짐)면 X도 동작하지 않게
+            if (back != null && back.interactable) back.onClick.Invoke();
         });
     }
 

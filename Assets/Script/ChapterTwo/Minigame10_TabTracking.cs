@@ -114,6 +114,12 @@ public class Minigame10_TabTracking : MinigameBase
     private bool blinkingHoverWasEnabled;
 
 
+    // 설정창 오른쪽 위 X(닫기) 버튼
+    // MG10에서는 X로 설정창을 닫으면 START가 설정창 안에 갇혀서 진행이 막힘
+    // → MG10 하는 동안만 X를 숨기고, 끝나면 다시 보이게 함
+    private GameObject settingsCloseX;
+
+
     // =========================================================
     // START MINIGAME
     // =========================================================
@@ -152,6 +158,13 @@ public class Minigame10_TabTracking : MinigameBase
         // =====================================================
 
         settingsBridge.CloseSettings();
+
+
+        // =====================================================
+        // 설정창 X 버튼 숨기기 (MG10 전용)
+        // =====================================================
+
+        HideSettingsCloseX();
 
 
         // =====================================================
@@ -1035,6 +1048,10 @@ public class Minigame10_TabTracking : MinigameBase
         StopBlink();
 
 
+        // MG10이 끝나면 설정창 X 버튼 다시 보이게
+        ShowSettingsCloseX();
+
+
         if (settingsBridge == null)
             return;
 
@@ -1092,6 +1109,43 @@ public class Minigame10_TabTracking : MinigameBase
 
 
         Time.timeScale = 1f;
+    }
+
+
+    // =========================================================
+    // 설정창 X 버튼 숨기기 / 다시 보이기
+    // (X는 AchievementCornerButton.cs가 실행 중에 만드는 "SettingsCloseX")
+    // =========================================================
+
+    private void HideSettingsCloseX()
+    {
+        if (settingsCloseX == null)
+        {
+            foreach (Transform t in FindObjectsByType<Transform>(
+                         FindObjectsInactive.Include,
+                         FindObjectsSortMode.None))
+            {
+                if (t.name == "SettingsCloseX")
+                {
+                    settingsCloseX = t.gameObject;
+                    break;
+                }
+            }
+        }
+
+        if (settingsCloseX != null)
+        {
+            settingsCloseX.SetActive(false);
+        }
+    }
+
+
+    private void ShowSettingsCloseX()
+    {
+        if (settingsCloseX != null)
+        {
+            settingsCloseX.SetActive(true);
+        }
     }
 
 

@@ -748,7 +748,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uBC29\uD5A5\uD0A4 \uB610\uB294 WASD\uB85C \uAC8C\uC784\uD310\uC744 \uAE30\uC6B8\uC774\uC138\uC694."
+  m_text: "\uAC8C\uC784\uD310\uC744 \uB4DC\uB798\uADF8\uD574 \uAE30\uC6B8\uC774\uC2DC\uC624."
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 165af378ec3d7694086002cfd9fa399b, type: 2}
   m_sharedMaterial: {fileID: -2935373080690746642, guid: 165af378ec3d7694086002cfd9fa399b, type: 2}
@@ -1102,7 +1102,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_text: "\uD310\uC744 \uAE30\uC6B8\uC5EC \uBB38\uC790\uB97C GOAL\uAE4C\uC9C0 \uC774\uB3D9\uC2DC\uD0A4\uC2DC\uC624.
-    (\uB4DC\uB798\uADF8 / \uBC29\uD5A5\uD0A4)"
+    (\uB4DC\uB798\uADF8)"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 67baecb2163c46242ab2eafe39050054, type: 2}
   m_sharedMaterial: {fileID: 633201899678641852, guid: 67baecb2163c46242ab2eafe39050054, type: 2}

@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// MG28 기울어진 START (문자 중력 이동 검사) - MG08 기울어진 창 방식
-///  - 게임판을 마우스로 끌면(또는 방향키/WASD) 판이 기울고, 문자가 기운 쪽으로 미끄러짐
+///  - 게임판을 마우스로 끌면 판이 기울고 (방향키/WASD는 너무 쉬워서 뺌), 문자가 기운 쪽으로 미끄러짐
 ///  - X 장애물은 벽 (막힘). 판 밖으로 떨어지면 이번 판만 처음부터
 ///  - S → T → A → R → T 총 5판, 판마다 길이 어려워짐 (4판: 흔들림 / 5판: 노이즈, 길은 그대로)
 ///  - 5판을 모두 넣으면 S·T·A·R·T → START 결합 → START 클릭
@@ -348,8 +348,6 @@ public class Minigame28_TiltedStart : MinigameBase
 
     private void HandleInput()
     {
-        Vector2 keys = C5Kit.KeyAxis();
-
         if (C5Kit.TryMouse(out Vector2 mouse))
         {
             Camera cam = C5Kit.UiCamera(boardHolder);
@@ -378,8 +376,9 @@ public class Minigame28_TiltedStart : MinigameBase
             }
         }
 
+        // 방향키/WASD 조작은 뺌 (너무 쉬워서) → 마우스 드래그로만 기울임
         if (!dragging)
-            targetTilt = keys.sqrMagnitude > 0.01f ? keys.normalized : Vector2.zero;
+            targetTilt = Vector2.zero;
     }
 
     private void ApplyTiltVisual()

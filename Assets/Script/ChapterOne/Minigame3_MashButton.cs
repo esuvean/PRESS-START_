@@ -38,6 +38,14 @@ public class Minigame3_MashButton : MinigameBase
     private bool isBeingDragged = false;    // 플레이어가 드래그 중인지 여부
     private Vector3 fleeTargetPos;          // 랜덤 목표 위치
 
+    // ★ [조각 ↔ 슬롯 연결 정보]
+    // 같은 글자(T 두 개)는 아무 T 자리에나 들어갈 수 있게, 어느 조각이 어느 칸에 들어갔는지 따로 기억
+    private int[] pieceSlot;                // 조각 i가 들어간 슬롯 번호 (-1 = 아직 안 들어감)
+    private bool[] slotFilled;              // 슬롯이 이미 차 있는지
+    private int fleeingIndex = -1;          // 지금 도망 다니는 조각 (마지막으로 넣은 조각)
+    private int fleeSlotIndex = -1;         // 도망 다니는 조각이 원래 있던 칸 (그 주변을 맴돎)
+    private static readonly string[] Letters = { "S", "T", "A", "R", "T" };
+
     // 타이머 관리 변수
     private float remainingTime;
     private float elapsedTime = 0f;
@@ -70,6 +78,10 @@ public class Minigame3_MashButton : MinigameBase
         // 개수에 맞게 배열 크기 동적 생성
         initialPiecePositions = new Vector3[pieceCount];
         isPlaced = new bool[pieceCount];
+        pieceSlot = new int[pieceCount];
+        slotFilled = new bool[slotTransforms != null ? slotTransforms.Length : pieceCount];
+        fleeingIndex = -1;
+        fleeSlotIndex = -1;
 
         for (int i = 0; i < pieceCount; i++)
         {
@@ -92,6 +104,7 @@ public class Minigame3_MashButton : MinigameBase
             }
 
             isPlaced[i] = false;
+            pieceSlot[i] = -1;
         }
 
         // 통합 완성 버튼 초기화
@@ -147,8 +160,8 @@ public class Minigame3_MashButton : MinigameBase
         if (!isGameActive || isButtonCompleted) return;
         if (isPlaced[index]) return;
 
-        // ★ 마지막 T 버튼 드래그 시작 시 이동 일시정지
-        if (index == pieceTransforms.Length - 1 && isTButtonMoving)
+        // ★ 도망 다니는 조각을 잡으면 이동 일시정지
+        if (index == fleeingIndex && isTButtonMoving)
         {
             isBeingDragged = true;
         }
@@ -170,33 +183,60 @@ public class Minigame3_MashButton : MinigameBase
         if (isPlaced[index]) return;
 
         // ★ 손을 뗐을 때 드래그 상태 해제
-        if (index == pieceTransforms.Length - 1 && isTButtonMoving)
+        if (index == fleeingIndex && isTButtonMoving)
         {
             isBeingDragged = false;
         }
 
-        float distToCorrectSlot = Vector2.Distance(pieceTransforms[index].position, slotTransforms[index].position);
+        Vector2 dropPos = pieceTransforms[index].position;
 
+        // 같은 글자이면서 비어 있는 칸 중 가장 가까운 칸 찾기
+        // (T 조각은 2번째 T 자리든 5번째 T 자리든 아무 데나 들어감)
+        int bestSlot = -1;
+        float bestDist = float.MaxValue;
         bool droppedNearWrongSlot = false;
+        float nearestMatchDist = float.MaxValue;
+
         for (int j = 0; j < slotTransforms.Length; j++)
         {
-            if (j == index) continue;
-            if (slotTransforms[j] != null && Vector2.Distance(pieceTransforms[index].position, slotTransforms[j].position) < snapDistance)
+            if (slotTransforms[j] == null) continue;
+
+            float d = Vector2.Distance(dropPos, slotTransforms[j].position);
+            bool sameLetter = GetLetter(j) == GetLetter(index);
+
+            if (sameLetter && !slotFilled[j])
+            {
+                if (d < nearestMatchDist) nearestMatchDist = d;
+
+                if (d <= snapDistance && d < bestDist)
+                {
+                    bestDist = d;
+                    bestSlot = j;
+                }
+            }
+            else if (d < snapDistance)
             {
                 droppedNearWrongSlot = true;
-                break;
             }
         }
 
-        if (distToCorrectSlot <= snapDistance)
+        if (bestSlot >= 0)
         {
-            SnapPieceToSlot(index);
+            SnapPieceToSlot(index, bestSlot);
         }
         else
         {
-            ReturnPieceToInitial(index);
+            if (index == fleeingIndex && isTButtonMoving)
+            {
+                // 도망 다니던 조각은 제자리로 안 돌아가고 계속 도망침
+                SetNewFleeTarget(fleeSlotIndex);
+            }
+            else
+            {
+                ReturnPieceToInitial(index);
+            }
 
-            if (droppedNearWrongSlot || distToCorrectSlot < snapDistance * 2f)
+            if (droppedNearWrongSlot || nearestMatchDist < snapDistance * 2f)
             {
                 failCount++;
                 UpdateSilhouettes();
@@ -205,22 +245,29 @@ public class Minigame3_MashButton : MinigameBase
         }
     }
 
-    private void SnapPieceToSlot(int index)
+    private string GetLetter(int i)
     {
-        pieceTransforms[index].position = slotTransforms[index].position;
+        return i >= 0 && i < Letters.Length ? Letters[i] : "";
+    }
+
+    private void SnapPieceToSlot(int index, int slot)
+    {
+        pieceTransforms[index].position = slotTransforms[slot].position;
         isPlaced[index] = true;
+        pieceSlot[index] = slot;
+        slotFilled[slot] = true;
 
         // 조각이 칸에 '탁' 끼워지는 소리
         GameSfx.Play("piece_place", 0.8f);
 
-        // ★ 슬롯에 안착되면 도망 모드 종료
-        if (index == pieceTransforms.Length - 1)
+        // ★ 도망 다니던 조각을 잡아 넣으면 도망 모드 종료
+        if (index == fleeingIndex)
         {
             isTButtonMoving = false;
             isBeingDragged = false;
         }
 
-        CheckAssemblyProgress();
+        CheckAssemblyProgress(index);
     }
 
     private void ReturnPieceToInitial(int index)
@@ -228,7 +275,7 @@ public class Minigame3_MashButton : MinigameBase
         pieceTransforms[index].position = initialPiecePositions[index];
     }
 
-    private void CheckAssemblyProgress()
+    private void CheckAssemblyProgress(int lastPlacedIndex)
     {
         int placedCount = GetPlacedCount();
         int totalCount = pieceTransforms != null ? pieceTransforms.Length : 5;
@@ -238,7 +285,7 @@ public class Minigame3_MashButton : MinigameBase
         {
             if (!hasEscapedOnce)
             {
-                StartCoroutine(EscapeLastPieceRoutine());
+                StartCoroutine(EscapeLastPieceRoutine(lastPlacedIndex));
             }
             else
             {
@@ -247,16 +294,22 @@ public class Minigame3_MashButton : MinigameBase
         }
     }
 
-    private IEnumerator EscapeLastPieceRoutine()
+    // ★ 마지막으로 넣은 조각(어떤 글자든)이 칸에서 튀어나와 도망 다님
+    private IEnumerator EscapeLastPieceRoutine(int lastIndex)
     {
         yield return new WaitForSeconds(0.15f);
 
-        int lastIndex = pieceTransforms.Length - 1;
-
         hasEscapedOnce = true;
-        isPlaced[lastIndex] = false;
+        fleeingIndex = lastIndex;
+        fleeSlotIndex = pieceSlot[lastIndex];
 
-        Vector3 targetEscapePos = slotTransforms[lastIndex].position + escapeOffset;
+        // 들어갔던 칸을 다시 비움
+        isPlaced[lastIndex] = false;
+        if (fleeSlotIndex >= 0) slotFilled[fleeSlotIndex] = false;
+        pieceSlot[lastIndex] = -1;
+        UpdateUI();
+
+        Vector3 targetEscapePos = slotTransforms[fleeSlotIndex].position + escapeOffset;
         float elapsed = 0f;
         Vector3 startPos = pieceTransforms[lastIndex].position;
 
@@ -270,7 +323,7 @@ public class Minigame3_MashButton : MinigameBase
         pieceTransforms[lastIndex].position = targetEscapePos;
 
         // ★ 탈출 후 즉시 우왕좌왕 랜덤 이동 시작!
-        SetNewFleeTarget(lastIndex);
+        SetNewFleeTarget(fleeSlotIndex);
         isTButtonMoving = true;
 
         if (hintText != null)
@@ -281,12 +334,12 @@ public class Minigame3_MashButton : MinigameBase
     }
 
     // ★ [랜덤 목표 위치 설정]
-    private void SetNewFleeTarget(int lastIndex)
+    private void SetNewFleeTarget(int slotIndex)
     {
-        if (slotTransforms == null || lastIndex >= slotTransforms.Length || slotTransforms[lastIndex] == null) return;
+        if (slotTransforms == null || slotIndex < 0 || slotIndex >= slotTransforms.Length || slotTransforms[slotIndex] == null) return;
 
         Vector2 randomCircle = Random.insideUnitCircle * fleeRadius;
-        fleeTargetPos = slotTransforms[lastIndex].position + new Vector3(randomCircle.x, randomCircle.y, 0f);
+        fleeTargetPos = slotTransforms[slotIndex].position + new Vector3(randomCircle.x, randomCircle.y, 0f);
     }
 
     // ★ [T 버튼 실시간 도망 이동 업데이트]
@@ -294,8 +347,8 @@ public class Minigame3_MashButton : MinigameBase
     {
         if (!isTButtonMoving || isBeingDragged || pieceTransforms == null || pieceTransforms.Length == 0) return;
 
-        int lastIndex = pieceTransforms.Length - 1;
-        if (isPlaced[lastIndex] || pieceTransforms[lastIndex] == null) return;
+        int lastIndex = fleeingIndex;
+        if (lastIndex < 0 || isPlaced[lastIndex] || pieceTransforms[lastIndex] == null) return;
 
         // 목표 방향으로 이동
         pieceTransforms[lastIndex].position = Vector3.MoveTowards(
@@ -307,7 +360,7 @@ public class Minigame3_MashButton : MinigameBase
         // 목표 위치 근처에 도달 시 다음 랜덤 위치 설정
         if (Vector3.Distance(pieceTransforms[lastIndex].position, fleeTargetPos) < 15f)
         {
-            SetNewFleeTarget(lastIndex);
+            SetNewFleeTarget(fleeSlotIndex);
         }
     }
 
